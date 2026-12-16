@@ -1,12 +1,9 @@
-import type { Step, ToolCall, Turn } from "../agents/types.ts";
+import { describeComment, readReview } from "../agents/review.ts";
+import type { Step, ToolCall } from "../agents/types.ts";
 
 export function describeStep(agent: string, step: Step): string {
-  return [`${agent}: ${step.text}`.trim(), ...step.toolCalls.map(describeToolCall)].join("\n");
-}
-
-export function describeTurn({ agent, outcome, text }: Turn): string {
-  const name = `${agent.charAt(0).toUpperCase()}${agent.slice(1)}`;
-  return `${name}: ${outcome}${outcome === "api_error" ? ` (${text})` : ""}`;
+  const text = agent === "reviewer" ? describeReview(step.text) : step.text;
+  return [`${agent}: ${text}`.trim(), ...step.toolCalls.map(describeToolCall)].join("\n");
 }
 
 export function describeTotals(steps: Step[]): string {
@@ -21,6 +18,13 @@ export function describeTotals(steps: Step[]): string {
     `Tokens: ${withCommas(input)} in (${withCommas(cached)} from the cache), ${withCommas(output)} out`,
     `Cost: $${cost.toFixed(4)}`,
   ].join("\n");
+}
+
+function describeReview(text: string): string {
+  const review = readReview(text);
+  if (!review) return text;
+  const comments = review.comments.map((comment) => `\n  ${comment.for}, ${describeComment(comment)}`);
+  return `${comments.length === 0 ? "Approved" : "Sent back"}. ${review.summary}${comments.join("")}`;
 }
 
 function describeToolCall({ name, input, output, failed }: ToolCall): string {

@@ -43,7 +43,7 @@ function buildRequest(agent: Agent, messages: Anthropic.MessageParam[]): ModelRe
   return {
     model: agent.model,
     max_tokens: agent.maxTokensPerReply,
-    output_config: { effort: agent.effort },
+    output_config: { effort: agent.effort, ...(agent.replyFormat && { format: agent.replyFormat }) },
     cache_control: { type: "ephemeral" },
     system: agent.instructions,
     tools: agent.tools.map((tool) => tool.definition),

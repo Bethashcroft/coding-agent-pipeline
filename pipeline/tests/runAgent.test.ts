@@ -95,6 +95,14 @@ test.each([
   expect(result.steps[0]?.toolCalls[0]).toMatchObject({ failed: true, output: expect.stringMatching(message) });
 });
 
+test("asks for a reply in a set format when the agent has one", async () => {
+  const replyFormat = { type: "json_schema" as const, schema: { type: "object" } };
+  const model = scriptedModel([{ text: "{}" }]);
+  await runAgent({ ...agent, replyFormat }, "Go", model.sendRequest, createBudget(1));
+
+  expect(model.requests[0]?.output_config).toEqual({ effort: "medium", format: replyFormat });
+});
+
 test("stops with an error on a bug in a tool and never sends its details to the model", async () => {
   const model = scriptedModel([shoutCall("crash")]);
 

@@ -1,15 +1,24 @@
-import type { Checks, TestCounts } from "./types.ts";
+import type { Checks } from "./types.ts";
+
+type Check = { passed: boolean; output: string };
 
 export function describeChecks({ types, tests }: Checks): string {
-  const typeLines = `Type check: ${describe(types)}${types.passed ? "" : "\n"}`;
-  const counts = tests.counts ? ` (${describeCounts(tests.counts)})` : "";
-  return `${typeLines}\nTests: ${describe(tests, counts)}`;
+  const counts = describeCounts(tests);
+  return `Type check: ${describe(types)}${types.passed ? "" : "\n"}\nTests: ${describe(tests, counts)}`;
 }
 
-function describe(check: { passed: boolean; output: string }, counts = ""): string {
-  return check.passed ? `passed${counts}` : `failed${counts}\n${check.output}`;
+export function describeChecksBriefly({ types, tests }: Checks): string {
+  return `checks: types ${passedOrFailed(types)}, tests ${passedOrFailed(tests)}${describeCounts(tests)}`;
 }
 
-function describeCounts({ passed, failed, skipped }: TestCounts): string {
-  return `${passed} passed, ${failed} failed, ${skipped} skipped`;
+function describe(check: Check, counts = ""): string {
+  return `${passedOrFailed(check)}${counts}${check.passed ? "" : `\n${check.output}`}`;
+}
+
+function passedOrFailed(check: Check): string {
+  return check.passed ? "passed" : "failed";
+}
+
+function describeCounts({ counts }: Checks["tests"]): string {
+  return counts ? ` (${counts.passed} passed, ${counts.failed} failed, ${counts.skipped} skipped)` : "";
 }

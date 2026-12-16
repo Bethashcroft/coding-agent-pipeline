@@ -20,6 +20,11 @@ export function allowedPath(copy: string, path: string): string {
   return join(copy, path);
 }
 
+export function pathInFolder(copy: string, folder: string, path: string): string {
+  if (!path.startsWith(`${folder}/`)) throw new ToolError(`You can only change files in ${folder}/`);
+  return allowedPath(copy, path);
+}
+
 function isPlainName(name: string): boolean {
   return plainName.test(name) && !windowsDevice.test(name);
 }

@@ -1,6 +1,8 @@
+import { existsSync } from "node:fs";
 import { mkdir, readFile, symlink } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "vitest";
+import { deleteFileTool } from "../src/tools/deleteFile.ts";
 import { listFilesTool } from "../src/tools/listFiles.ts";
 import { readFileTool } from "../src/tools/readFile.ts";
 import { ToolError } from "../src/tools/tool.ts";
@@ -79,8 +81,22 @@ test.each(["tests/index.test.ts", "package.json", "tsconfig.json", "srcs/index.t
   },
 );
 
-test.each(refusedPaths)("refuses to read or write %j", async (path) => {
+test("deletes a file in its own folder and nothing else", async () => {
+  const folder = await temporaryFolder({ "src/old.ts": "", "tests/old.test.ts": "" });
+  const deleteFile = deleteFileTool(folder, "src");
+  await deleteFile.run({ path: "src/old.ts" });
+
+  expect(existsSync(join(folder, "src/old.ts"))).toBe(false);
+  await expect(deleteFile.run({ path: "src/old.ts" })).rejects.toThrow(new ToolError("There is no file at src/old.ts"));
+  await expect(deleteFile.run({ path: "tests/old.test.ts" })).rejects.toThrow(ToolError);
+  await expect(deleteFile.run({ path: "src" })).rejects.toThrow(ToolError);
+  expect(existsSync(join(folder, "tests/old.test.ts"))).toBe(true);
+});
+
+test.each(refusedPaths)("refuses to read, write or delete %j", async (path) => {
   const folder = await temporaryFolder({ "src/index.ts": "" });
+
+  await expect(deleteFileTool(folder, "src").run({ path })).rejects.toThrow(ToolError);
 
   await expect(readFileTool(folder).run({ path })).rejects.toThrow(ToolError);
   await expect(writeFileTool(folder, "src").run({ path, content: "" })).rejects.toThrow(ToolError);
@@ -104,6 +120,7 @@ test("refuses to follow a link out of the copy", async () => {
   await expect(
     writeFileTool(folder, "src").run({ path: "src/link/secret.txt", content: "changed" }),
   ).rejects.toThrow(ToolError);
+  await expect(deleteFileTool(folder, "src").run({ path: "src/link/secret.txt" })).rejects.toThrow(ToolError);
   expect(await readFile(join(outside, "secret.txt"), "utf8")).toBe("secret");
 });
 

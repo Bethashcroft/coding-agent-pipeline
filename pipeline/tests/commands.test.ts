@@ -28,7 +28,10 @@ const taskFiles = {
 };
 
 test("loads a task by name", async () => {
-  expect(await loadTask(await temporaryFolder(taskFiles), "first")).toBe("Do the first thing.\n");
+  expect(await loadTask(await temporaryFolder(taskFiles), "first")).toEqual({
+    name: "first",
+    task: "Do the first thing.\n",
+  });
 });
 
 test.each([undefined, "third", "../first", "notes.txt"])("lists the tasks when asked for %j", async (name) => {

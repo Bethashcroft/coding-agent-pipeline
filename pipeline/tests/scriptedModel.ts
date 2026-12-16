@@ -1,12 +1,18 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import type { ModelRequest, SendRequest } from "../src/agents/types.ts";
 
-type Reply = {
+export type Reply = {
   stopReason?: Anthropic.StopReason;
   text?: string;
   toolCalls?: { name: string; input: unknown }[];
   usage?: Partial<Anthropic.Usage>;
 };
+
+export const approval: Reply = { text: JSON.stringify({ summary: "Good.", comments: [] }) };
+
+export function sendBack(...comments: { for: "writer" | "tester"; file: string; comment: string }[]): Reply {
+  return { text: JSON.stringify({ summary: "Not yet.", comments }) };
+}
 
 export function scriptedModel(replies: Reply[]) {
   const requests: ModelRequest[] = [];

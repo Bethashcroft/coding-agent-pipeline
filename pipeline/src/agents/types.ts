@@ -11,6 +11,7 @@ export type Agent = {
   effort: "low" | "medium" | "high" | "xhigh" | "max";
   instructions: string;
   tools: Tool[];
+  replyFormat?: Anthropic.JSONOutputFormat;
   maxCalls: number;
   maxTokensPerReply: number;
 };
@@ -46,4 +47,4 @@ export type AgentResult = {
   steps: Step[];
 };
 
-export type Turn = AgentResult & { agent: string };
+export type Turn = AgentResult & { agent: string; loop: number };

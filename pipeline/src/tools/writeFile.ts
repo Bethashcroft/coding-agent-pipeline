@@ -1,8 +1,8 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { z } from "zod";
-import { allowedPath } from "./allowedPath.ts";
-import { defineTool, ToolError } from "./tool.ts";
+import { pathInFolder } from "./allowedPath.ts";
+import { defineTool } from "./tool.ts";
 
 export function writeFileTool(copy: string, folder: string) {
   return defineTool({
@@ -13,8 +13,7 @@ export function writeFileTool(copy: string, folder: string) {
       content: z.string().describe("Everything the file should contain"),
     }),
     run: async ({ path, content }) => {
-      if (!path.startsWith(`${folder}/`)) throw new ToolError(`You can only write files in ${folder}/`);
-      const fullPath = allowedPath(copy, path);
+      const fullPath = pathInFolder(copy, folder, path);
       await mkdir(dirname(fullPath), { recursive: true });
       await writeFile(fullPath, content);
       return `Saved ${path}`;

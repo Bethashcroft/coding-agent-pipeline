@@ -1,7 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { SendRequest } from "../agents/types.ts";
+import { takeApiKey } from "./takeApiKey.ts";
+import { withRetries } from "./withRetries.ts";
 
-export function connect(apiKey: string): SendRequest {
-  const client = new Anthropic({ apiKey, maxRetries: 0 });
-  return (request) => client.messages.create(request);
+export function connectWithKey(environment: NodeJS.ProcessEnv): SendRequest {
+  const client = new Anthropic({ apiKey: takeApiKey(environment), maxRetries: 0 });
+  return withRetries((request) => client.messages.create(request));
 }

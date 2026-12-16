@@ -4,13 +4,14 @@ import { onTestFinished, vi } from "vitest";
 
 type Received = { authorization: string | undefined };
 
-export async function fakeApi(replies: object[] | "dropped") {
+export async function fakeApi(replies: object[] | "dropped", { busyTimes = 0 } = {}) {
   const received: Received[] = [];
 
   const server = createServer((request, response) => {
-    const reply = replies[received.length];
+    const reply = replies[received.length - busyTimes];
     received.push({ authorization: request.headers.authorization });
     request.resume();
+    if (received.length <= busyTimes) return response.writeHead(529, { "retry-after": "0.01" }).end("{}");
     response.writeHead(200, { "content-type": "application/json" });
     if (replies !== "dropped") return response.end(JSON.stringify(reply));
     response.write("{");

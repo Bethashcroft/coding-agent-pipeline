@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readJson } from "../readJson.ts";
 import type { TestCounts } from "./types.ts";
 
 const report = z.object({
@@ -9,17 +10,9 @@ const report = z.object({
 });
 
 export function countTests(json: string): TestCounts | null {
-  const result = report.safeParse(parse(json));
-  if (!result.success) return null;
+  const result = readJson(json, report);
+  if (!result) return null;
 
-  const { numPassedTests, numFailedTests, numPendingTests, numTodoTests } = result.data;
+  const { numPassedTests, numFailedTests, numPendingTests, numTodoTests } = result;
   return { passed: numPassedTests, failed: numFailedTests, skipped: numPendingTests + numTodoTests };
-}
-
-function parse(json: string): unknown {
-  try {
-    return JSON.parse(json);
-  } catch {
-    return null;
-  }
 }
