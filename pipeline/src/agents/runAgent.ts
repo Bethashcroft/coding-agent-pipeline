@@ -1,0 +1,90 @@
+import Anthropic from "@anthropic-ai/sdk";
+import type { Budget } from "../coordinator/budget.ts";
+import { costInDollars, highestCostInDollars } from "../coordinator/cost.ts";
+import { runTools } from "./runTools.ts";
+import type { Agent, AgentResult, ModelRequest, Outcome, SendRequest, Step, ToolCall } from "./types.ts";
+
+const outcomes: Partial<Record<Anthropic.StopReason, Outcome>> = {
+  end_turn: "finished",
+  refusal: "refused",
+  max_tokens: "cut_off",
+  model_context_window_exceeded: "cut_off",
+};
+
+export async function runAgent(
+  agent: Agent,
+  task: string,
+  sendRequest: SendRequest,
+  budget: Budget,
+  onStep: (step: Step) => void = () => {},
+): Promise<AgentResult> {
+  const messages: Anthropic.MessageParam[] = [{ role: "user", content: task }];
+  const steps: Step[] = [];
+
+  while (steps.length < agent.maxCalls) {
+    const request = buildRequest(agent, messages);
+    if (!budget.covers(highestCostInDollars(request))) return { outcome: "cost_cap", text: "", steps };
+
+    const reply = await sendRequest(request).catch(apiError);
+    if (reply instanceof Anthropic.APIError) return { outcome: "api_error", text: reply.message, steps };
+
+    const step = await takeStep(agent, reply, budget);
+    steps.push(step);
+    onStep(step);
+    if (reply.stop_reason !== "tool_use") return { outcome: outcomeOf(reply), text: step.text, steps };
+
+    messages.push({ role: "assistant", content: reply.content }, toolResults(step.toolCalls));
+  }
+
+  return { outcome: "call_limit", text: "", steps };
+}
+
+function buildRequest(agent: Agent, messages: Anthropic.MessageParam[]): ModelRequest {
+  return {
+    model: agent.model,
+    max_tokens: agent.maxTokensPerReply,
+    output_config: { effort: agent.effort },
+    cache_control: { type: "ephemeral" },
+    system: agent.instructions,
+    tools: agent.tools.map((tool) => tool.definition),
+    messages,
+  };
+}
+
+function apiError(error: unknown) {
+  if (error instanceof Anthropic.APIError) return error;
+  throw error;
+}
+
+async function takeStep(agent: Agent, reply: Anthropic.Message, budget: Budget): Promise<Step> {
+  const cost = costInDollars(agent.model, reply.usage);
+  budget.spend(cost);
+
+  return {
+    text: textOf(reply),
+    stopReason: reply.stop_reason,
+    toolCalls: reply.stop_reason === "tool_use" ? await runTools(agent.tools, reply.content) : [],
+    usage: reply.usage,
+    costInDollars: cost,
+  };
+}
+
+function textOf(reply: Anthropic.Message): string {
+  return reply.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n");
+}
+
+function outcomeOf(reply: Anthropic.Message): Outcome {
+  return (reply.stop_reason && outcomes[reply.stop_reason]) ?? "unexpected_stop";
+}
+
+function toolResults(calls: ToolCall[]): Anthropic.MessageParam {
+  return {
+    role: "user",
+    content: calls.map((call) => ({
+      type: "tool_result",
+      tool_use_id: call.id,
+      content: call.output,
+      is_error: call.failed,
+    })),
+  };
+}

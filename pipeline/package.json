@@ -1,0 +1,18 @@
+{
+  "name": "pipeline",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run --dir tests",
+    "test:sandbox": "vitest run --dir sandbox-tests --testTimeout 60000 --no-file-parallelism"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.22.0",
+    "zod": "4.6.7"
+  }
+}

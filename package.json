@@ -7,12 +7,16 @@
     "node": ">=26"
   },
   "workspaces": [
-    "sample-project"
+    "sample-project",
+    "pipeline"
   ],
   "scripts": {
+    "sandbox": "docker build --tag coding-agent-pipeline-sandbox --file pipeline/sandbox/Dockerfile .",
+    "task": "node --env-file-if-exists=.env pipeline/src/commands/runTask.ts",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm test --workspaces",
-    "build": "npm run build --workspaces"
+    "build": "npm run build --workspaces --if-present",
+    "test:sandbox": "npm run test:sandbox --workspace pipeline"
   },
   "devDependencies": {
     "typescript": "7.0.2",

@@ -1,0 +1,36 @@
+import type { Sandbox, SandboxResult } from "../src/sandbox/types.ts";
+
+type Round = {
+  types?: Partial<SandboxResult>;
+  tests?: Partial<SandboxResult>;
+  mustFail?: Partial<SandboxResult>;
+};
+
+export function scriptedSandbox(...script: Round[]) {
+  const rounds: Round[] = [];
+
+  const sandbox: Sandbox = {
+    checkReady: async () => {},
+    run: async (_copy, command) => {
+      if (command.includes("tsc")) rounds.push(script[Math.min(rounds.length, script.length - 1)] ?? {});
+      const round = rounds.at(-1);
+      if (command.includes("tsc")) return { exitCode: 0, stdout: "", stderr: "", ...round?.types };
+      if (command.includes("must fail")) {
+        return { exitCode: 1, stdout: testReport({ failed: 3 }), stderr: "", ...round?.mustFail };
+      }
+      return { exitCode: 0, stdout: testReport({ passed: 1 + rounds.length }), stderr: "", ...round?.tests };
+    },
+  };
+
+  return { rounds, sandbox };
+}
+
+export function testReport({ passed = 0, failed = 0, skipped = 0, todo = 0 }): string {
+  return JSON.stringify({
+    numPassedTests: passed,
+    numFailedTests: failed,
+    numPendingTests: skipped,
+    numTodoTests: todo,
+    success: failed === 0,
+  });
+}

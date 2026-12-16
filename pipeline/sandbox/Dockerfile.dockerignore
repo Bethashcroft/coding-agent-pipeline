@@ -1,0 +1,5 @@
+*
+!package.json
+!package-lock.json
+!sample-project/package.json
+!pipeline/package.json
