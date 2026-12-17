@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { describeCounts, describeCost, describeDuration, describeEnding } from "../src/format.ts";
+import { describeCounts, describeCost, describeDuration, describeEnding, describeEvalTask } from "../src/format.ts";
+import { taskSummary } from "./fixtures.ts";
 
 test.each([
   { start: "2026-12-17T13:00:00.000Z", end: "2026-12-17T13:00:04.400Z", text: "4s" },
@@ -33,4 +34,10 @@ test("describes test counts", () => {
   expect(describeCounts({ passed: 22, failed: 1, skipped: 0 })).toBe("22 passed, 1 failed");
   expect(describeCounts({ passed: 3, failed: 0, skipped: 2 })).toBe("3 passed, 2 skipped");
   expect(describeCounts(null)).toBe("");
+});
+
+test("only says hidden tests failed when hidden tests actually ran", () => {
+  expect(describeEvalTask({ ...taskSummary, ending: "approved", passed: false, hiddenTests: null })).toBe("Approved");
+  expect(describeEvalTask({ ...taskSummary, ending: "approved", passed: false })).toBe("Failed the hidden tests");
+  expect(describeEvalTask({ ...taskSummary, ending: "approved", passed: true })).toBe("Passed");
 });

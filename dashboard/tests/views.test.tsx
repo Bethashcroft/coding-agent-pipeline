@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
+import { DiffView } from "../src/views/DiffView.tsx";
 import { EvalRunView } from "../src/views/EvalRunView.tsx";
 import { EvalRunsTable } from "../src/views/EvalRunsTable.tsx";
 import { TaskRunView } from "../src/views/TaskRunView.tsx";
@@ -97,4 +98,25 @@ test("links a task run outside an eval back to the list", () => {
 
   expect(html).toContain('href="#/"');
   expect(textOf(html)).toContain("scripted replies");
+});
+
+test("shows unfinished eval runs and tasks as neutral instead of failed", () => {
+  const runningEval = { ...evalRunSummary, ending: null, finishedAt: null, tasksPassed: 0 };
+  const runningTask = { ...taskSummary, ending: null, finishedAt: null, passed: false, hiddenTests: null };
+
+  expect(renderToStaticMarkup(<EvalRunsTable runs={[runningEval]} />)).toContain('class="status neutral"');
+  expect(renderToStaticMarkup(<EvalRunView run={{ ...evalRun, ending: null, finishedAt: null, taskRuns: [runningTask] }} />)).toContain(
+    'class="status neutral"',
+  );
+});
+
+test("highlights added ++ and removed -- lines as changes, not file headers", () => {
+  const diff = ["--- a/src/a.ts", "+++ b/src/a.ts", "---count;", "--- flag", "+++count;"].join("\n");
+  const html = renderToStaticMarkup(<DiffView diff={diff} />);
+
+  expect(html).toContain('<span class="file">--- a/src/a.ts\n</span>');
+  expect(html).toContain('<span class="file">+++ b/src/a.ts\n</span>');
+  expect(html).toContain('<span class="removed">---count;\n</span>');
+  expect(html).toContain('<span class="removed">--- flag\n</span>');
+  expect(html).toContain('<span class="added">+++count;\n</span>');
 });

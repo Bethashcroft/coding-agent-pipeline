@@ -41,7 +41,7 @@ export function describeCounts(counts: Counts): string {
 
 export function describeEvalTask(task: TaskSummaryJson): string {
   if (task.passed) return "Passed";
-  if (task.ending === "approved") return "Failed the hidden tests";
+  if (task.ending === "approved" && task.hiddenTests !== null) return "Failed the hidden tests";
   return describeEnding(task.ending);
 }
 

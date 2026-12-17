@@ -57,7 +57,7 @@ function EvalTasksTable({ tasks }: { tasks: TaskSummaryJson[] }) {
               <a href={links.taskRun(task.id)}>{task.task}</a>
             </th>
             <td>
-              <Status text={describeEvalTask(task)} good={task.passed} />
+              <Status text={describeEvalTask(task)} good={taskStatus(task)} />
             </td>
             <td>{describeHiddenTests(task)}</td>
             <td className="number">{task.loops}</td>
@@ -69,4 +69,10 @@ function EvalTasksTable({ tasks }: { tasks: TaskSummaryJson[] }) {
       </tbody>
     </TableBox>
   );
+}
+
+function taskStatus(task: TaskSummaryJson): boolean | null {
+  if (task.ending === null) return null;
+  if (task.ending === "approved" && task.hiddenTests === null) return null;
+  return task.passed;
 }

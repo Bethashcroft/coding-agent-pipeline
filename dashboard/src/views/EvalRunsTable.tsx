@@ -34,7 +34,7 @@ export function EvalRunsTable({ runs }: { runs: EvalRunSummaryJson[] }) {
 }
 
 function EvalRunRow({ run }: { run: EvalRunSummaryJson }) {
-  const allPassed = run.tasksRun > 0 && run.tasksPassed === run.plannedTasks;
+  const status = run.ending === null ? null : run.tasksRun > 0 && run.tasksPassed === run.plannedTasks;
   return (
     <tr>
       <th scope="row">
@@ -47,7 +47,7 @@ function EvalRunRow({ run }: { run: EvalRunSummaryJson }) {
         <Time value={run.startedAt} />
       </td>
       <td>
-        <Status text={`${run.tasksPassed} of ${run.tasksRun} passed, ${run.plannedTasks} planned`} good={allPassed} />
+        <Status text={`${run.tasksPassed} of ${run.tasksRun} passed, ${run.plannedTasks} planned`} good={status} />
       </td>
       <td>{describeEnding(run.ending)}</td>
       <td className="number">{describeTokens(run.tokens)}</td>

@@ -13,8 +13,10 @@ export function DiffView({ diff }: { diff: string | null }) {
   );
 }
 
+const fileHeaders = ["+++ b/", "--- a/", "+++ /dev/null", "--- /dev/null"];
+
 function lineKind(line: string): string | undefined {
-  if (line.startsWith("+++") || line.startsWith("---")) return "file";
+  if (fileHeaders.some((prefix) => line.startsWith(prefix))) return "file";
   if (line.startsWith("+")) return "added";
   if (line.startsWith("-")) return "removed";
   return undefined;
