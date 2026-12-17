@@ -1,0 +1,116 @@
+import type { EvalRunJson, EvalRunSummaryJson, TaskRunJson, TaskSummaryJson } from "../src/types.ts";
+
+export const taskSummary: TaskSummaryJson = {
+  id: 7,
+  evalRunId: 1,
+  task: "alpha",
+  scripted: false,
+  ending: "approved",
+  reason: "The checks passed and the reviewer approved the work.",
+  passed: false,
+  hiddenTests: { passed: false, counts: { passed: 2, failed: 1, skipped: 0 } },
+  loops: 1,
+  tokens: 4400,
+  costInDollars: 0.024,
+  startedAt: "2026-12-17T13:00:00.000Z",
+  finishedAt: "2026-12-17T13:01:05.000Z",
+};
+
+export const evalRunSummary: EvalRunSummaryJson = {
+  id: 1,
+  label: "All tasks",
+  codeVersion: "1a121a9abcde",
+  scripted: false,
+  ending: "finished",
+  reason: "1 of 2 tasks passed.",
+  startedAt: "2026-12-17T13:00:00.000Z",
+  finishedAt: "2026-12-17T13:02:00.000Z",
+  plannedTasks: 3,
+  tasksRun: 2,
+  tasksPassed: 1,
+  tokens: 8800,
+  costInDollars: 0.048,
+};
+
+export const evalRun: EvalRunJson = {
+  id: 1,
+  label: "All tasks",
+  codeVersion: "1a121a9abcde",
+  settings: { tasks: ["alpha", "beta", "gamma"], mostLoops: 4, capPerTaskInDollars: 2, capPerEvalInDollars: 15 },
+  scripted: false,
+  ending: "cost_cap",
+  reason: "1 of 2 tasks passed. Not run: gamma.",
+  startedAt: "2026-12-17T13:00:00.000Z",
+  finishedAt: "2026-12-17T13:02:00.000Z",
+  taskRuns: [
+    taskSummary,
+    {
+      ...taskSummary,
+      id: 8,
+      task: "beta",
+      passed: true,
+      hiddenTests: { passed: true, counts: { passed: 14, failed: 0, skipped: 0 } },
+      loops: 2,
+    },
+  ],
+};
+
+export const taskRun: TaskRunJson = {
+  id: 7,
+  evalRunId: 1,
+  task: "alpha",
+  scripted: false,
+  ending: "approved",
+  reason: "The checks passed and the reviewer approved the work.",
+  branch: "agents/alpha",
+  diff: "+export const done = 1;",
+  startedAt: "2026-12-17T13:00:00.000Z",
+  finishedAt: "2026-12-17T13:01:05.000Z",
+  turns: [
+    {
+      loop: 1,
+      agent: "writer",
+      model: "claude-opus-5-5",
+      instructions: "You write the code on a small team of coding agents.",
+      handoff: { "The task": "Do alpha." },
+      outcome: "finished",
+      startedAt: "2026-12-17T13:00:01.000Z",
+      finishedAt: "2026-12-17T13:00:30.000Z",
+      calls: [
+        {
+          step: 1,
+          reply: "<script>alert(1)</script>",
+          stopReason: "tool_use",
+          inputTokens: 1000,
+          cacheWriteTokens: 0,
+          cacheReadTokens: 200,
+          outputTokens: 100,
+          costInDollars: 0.00604,
+          durationMs: 2500,
+          tools: [
+            { position: 1, tool: "write_file", input: { path: "src/done.ts" }, output: "Saved src/done.ts", failed: false, durationMs: 3 },
+            { position: 2, tool: "read_file", input: { path: "../secret" }, output: "That path is outside the project.", failed: true, durationMs: 1 },
+          ],
+        },
+      ],
+    },
+    {
+      loop: 1,
+      agent: "reviewer",
+      model: "claude-opus-5-5",
+      instructions: "You review the work.",
+      handoff: { "The task": "Do alpha.", "The check results": "Tests: passed" },
+      outcome: "finished",
+      startedAt: "2026-12-17T13:00:40.000Z",
+      finishedAt: "2026-12-17T13:01:00.000Z",
+      calls: [],
+    },
+  ],
+  checks: [
+    { loop: 0, kind: "types", passed: true, counts: null, output: "" },
+    { loop: 0, kind: "agent_tests", passed: true, counts: { passed: 22, failed: 0, skipped: 0 }, output: "" },
+    { loop: 1, kind: "types", passed: true, counts: null, output: "" },
+    { loop: 1, kind: "agent_tests", passed: false, counts: { passed: 22, failed: 1, skipped: 0 }, output: "expected 1 to be 2" },
+    { loop: 1, kind: "hidden_tests", passed: false, counts: { passed: 2, failed: 1, skipped: 0 }, output: "expected 2 to be 3" },
+  ],
+};

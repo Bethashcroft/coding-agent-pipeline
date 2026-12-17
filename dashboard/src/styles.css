@@ -1,0 +1,241 @@
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#1f2328, #e6edf3);
+  --muted: light-dark(#59636e, #9198a1);
+  --page: light-dark(#ffffff, #0d1117);
+  --panel: light-dark(#f6f8fa, #161b22);
+  --line: light-dark(#d1d9e0, #3d444d);
+  --link: light-dark(#0550ae, #4493f8);
+  --good-text: light-dark(#116329, #3fb950);
+  --good-back: light-dark(#dafbe1, #12261e);
+  --bad-text: light-dark(#a40e26, #ff7b72);
+  --bad-back: light-dark(#ffebe9, #2d1517);
+  --note-back: light-dark(#fff8c5, #272115);
+  --note-line: light-dark(#d4a72c, #9e6a03);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--page);
+}
+
+body {
+  margin: 0;
+}
+
+header,
+main {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+header {
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+}
+
+main:focus {
+  outline: none;
+}
+
+a {
+  color: var(--link);
+}
+
+a:focus-visible,
+summary:focus-visible,
+.table-box:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+h1 {
+  font-size: 1.75rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  margin-top: 2rem;
+  font-size: 1.35rem;
+}
+
+h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+code,
+pre {
+  font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+}
+
+pre {
+  margin: 0.5rem 0;
+  padding: 0.75rem;
+  border-radius: 6px;
+  background: var(--panel);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+summary {
+  cursor: pointer;
+  padding: 0.25rem 0;
+}
+
+.table-box {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+thead th {
+  background: var(--panel);
+  white-space: nowrap;
+}
+
+tbody tr:last-child > * {
+  border-bottom: none;
+}
+
+tbody th {
+  font-weight: 500;
+}
+
+.number {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.status {
+  display: inline-block;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.status.good {
+  color: var(--good-text);
+  background: var(--good-back);
+}
+
+.status.bad {
+  color: var(--bad-text);
+  background: var(--bad-back);
+}
+
+.status.neutral {
+  color: var(--muted);
+  background: var(--panel);
+}
+
+.badge {
+  display: inline-block;
+  padding: 0 0.4rem;
+  border: 1px solid var(--note-line);
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.notice {
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--note-line);
+  background: var(--note-back);
+}
+
+.error {
+  color: var(--bad-text);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem 1.5rem;
+}
+
+.facts dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.turn {
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.meta,
+.label {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.calls,
+.tools {
+  padding-left: 1.25rem;
+}
+
+.calls > li {
+  margin-top: 1rem;
+}
+
+.diff .added {
+  color: var(--good-text);
+}
+
+.diff .removed {
+  color: var(--bad-text);
+}
+
+.diff .file {
+  font-weight: 600;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 40rem) {
+  header,
+  main {
+    padding: 0.75rem;
+  }
+
+  h1 {
+    font-size: 1.4rem;
+  }
+
+  .turn {
+    padding: 0.75rem;
+  }
+}

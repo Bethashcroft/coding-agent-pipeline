@@ -57,6 +57,22 @@ export type SavedTaskRun = {
   checks: SavedCheck[];
 };
 
+export type TaskSummary = {
+  id: number;
+  evalRunId: number | null;
+  task: string;
+  scripted: boolean;
+  ending: string | null;
+  reason: string | null;
+  passed: boolean;
+  hiddenTests: { passed: boolean; counts: TestCounts | null } | null;
+  loops: number;
+  tokens: number;
+  costInDollars: number;
+  startedAt: Date;
+  finishedAt: Date | null;
+};
+
 export type SavedEvalRun = {
   id: number;
   label: string;
@@ -67,5 +83,13 @@ export type SavedEvalRun = {
   reason: string | null;
   startedAt: Date;
   finishedAt: Date | null;
-  taskRuns: { id: number; task: string; ending: string | null }[];
+  taskRuns: TaskSummary[];
+};
+
+export type EvalRunSummary = Omit<SavedEvalRun, "settings" | "taskRuns"> & {
+  plannedTasks: number;
+  tasksRun: number;
+  tasksPassed: number;
+  tokens: number;
+  costInDollars: number;
 };

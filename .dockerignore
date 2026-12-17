@@ -1,0 +1,9 @@
+.git
+.github
+.claude
+.work
+.env
+.env.*
+**/node_modules
+**/dist
+*.log

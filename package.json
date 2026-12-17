@@ -8,13 +8,15 @@
   },
   "workspaces": [
     "sample-project",
-    "pipeline"
+    "pipeline",
+    "dashboard"
   ],
   "scripts": {
     "demo": "node --env-file-if-exists=.env pipeline/src/commands/demo.ts",
     "sandbox": "docker build --tag coding-agent-pipeline-sandbox --file pipeline/sandbox/Dockerfile .",
     "task": "node --env-file-if-exists=.env pipeline/src/commands/runTask.ts",
     "eval": "node --env-file-if-exists=.env pipeline/src/commands/eval.ts",
+    "dashboard": "npm run build --workspace dashboard && node --env-file-if-exists=.env dashboard/server/main.ts",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm test --workspaces",
     "build": "npm run build --workspaces --if-present",
