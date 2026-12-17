@@ -1,26 +1,35 @@
+import { homedir } from "node:os";
+import { join } from "node:path";
 import type Anthropic from "@anthropic-ai/sdk";
 import { expect, test } from "vitest";
 import { connectWithKey } from "../src/commands/connect.ts";
 import { runCommand } from "../src/commands/runCommand.ts";
+import type { Database } from "../src/database/types.ts";
 import type { Sandbox } from "../src/sandbox/types.ts";
 import { SetupError } from "../src/setupError.ts";
 import { fakeApi } from "./fakeApi.ts";
+import { memoryDatabase } from "./memoryDatabase.ts";
 import { approval, type Reply, scriptedModel, sendBack } from "./scriptedModel.ts";
 import { scriptedSandbox } from "./scriptedSandbox.ts";
 import { temporaryFolder } from "./temporaryFolder.ts";
 
-async function runFirstTask(sandbox: Sandbox = scriptedSandbox().sandbox) {
+async function runFirstTask(
+  sandbox: Sandbox = scriptedSandbox().sandbox,
+  saved = memoryDatabase(),
+  openDatabase: () => Promise<Database> = async () => saved.database,
+  lines: string[] = [],
+) {
   const root = await temporaryFolder({ "evals/tasks/first/task.md": "Do it.", "sample-project/src/index.ts": "" });
   const environment: NodeJS.ProcessEnv = { ANTHROPIC_API_KEY: "made-up-key" };
-  const lines: string[] = [];
   const succeeded = await runCommand({
     root,
     taskName: "first",
     connect: () => connectWithKey(environment),
     sandbox,
+    openDatabase,
     print: (line) => lines.push(line),
   });
-  return { succeeded, environment, root, output: lines.join("\n") };
+  return { succeeded, environment, root, output: lines.join("\n"), saved };
 }
 
 const writerStarts: Reply[] = [
@@ -52,6 +61,7 @@ test("runs a task with the key and prints how it went", async () => {
   expect(succeeded).toBe(true);
   expect(received).toEqual(Array(6).fill({ authorization: "Bearer made-up-key" }));
   expect(environment).toEqual({});
+  expect(output).toMatch(/^Loop 1\n/);
   expect(output).toContain(`Loop 1
 writer:
   write_file src/new.ts
@@ -73,7 +83,7 @@ test("prints neither the key nor where the repo is on this computer", async () =
   await fakeApi(await messagesFrom(twoLoops));
   const { output, root } = await runFirstTask();
 
-  expect(output).toMatch(/The work is on the branch agents\/first in \.work.first-\d+$/);
+  expect(output).toMatch(/The work is on the branch agents\/first in \.work.first-\d+\nSaved in MySQL as task run 1\.$/);
   expect(output).not.toContain(root);
   expect(output).not.toContain("made-up-key");
 });
@@ -85,6 +95,86 @@ test("sends a lost request only once, because every copy of it could be charged 
   expect(received).toHaveLength(1);
   expect(succeeded).toBe(false);
   expect(output).toMatch(/The writer stopped early: api_error \(.+\)\./);
+});
+
+test("saves the run in the database and says where", async () => {
+  await fakeApi(await messagesFrom(twoLoops));
+  const { output, saved } = await runFirstTask();
+  const [run] = saved.runs;
+
+  expect(saved.runs).toHaveLength(1);
+  expect(run).toMatchObject({ task: "first", scripted: false, result: { ending: "approved", branch: "agents/first" } });
+  expect(run?.events.filter((event) => event.event === "step")).toHaveLength(6);
+  expect(output).toMatch(/The work is on the branch agents\/first in \.work.first-\d+\nSaved in MySQL as task run 1\.$/);
+  expect(saved.isClosed()).toBe(true);
+});
+
+test("spends nothing when MySQL isn't ready", async () => {
+  const received = await fakeApi(await messagesFrom(twoLoops));
+  const openDatabase = () => Promise.reject(new SetupError("Start MySQL"));
+
+  await expect(runFirstTask(undefined, undefined, openDatabase)).rejects.toThrow("Start MySQL");
+  expect(received).toEqual([]);
+});
+
+function crashingSandbox(message: (copy: string) => string): Sandbox {
+  const { sandbox } = scriptedSandbox();
+  let typeChecks = 0;
+  const run: Sandbox["run"] = (copy, command) => {
+    if (command.includes("tsc") && ++typeChecks === 2) throw new Error(message(copy));
+    return sandbox.run(copy, command);
+  };
+  return { ...sandbox, run };
+}
+
+function failingDatabase(saved: ReturnType<typeof memoryDatabase>, failing: "finish" | "fail"): Database {
+  return {
+    ...saved.database,
+    startTaskRun: async (details) => ({
+      ...(await saved.database.startTaskRun(details)),
+      [failing]: () => Promise.reject(new Error("MySQL restarted")),
+    }),
+  };
+}
+
+test("saves a run that crashes, with why but not where the repo or home folder is", async () => {
+  await fakeApi(await messagesFrom(twoLoops));
+  const config = join(homedir(), ".docker", "config.json");
+  const saved = memoryDatabase();
+
+  await expect(runFirstTask(crashingSandbox((copy) => `Docker vanished checking ${copy} with ${config}`), saved)).rejects.toThrow("Docker vanished");
+  const [crashed] = saved.runs;
+  expect(crashed?.failure).toMatch(/^Docker vanished checking \.[\\/]\.work[\\/]first-\d+ with ~[\\/]\.docker[\\/]config\.json$/);
+  expect(crashed?.events.filter((event) => event.event === "step")).toHaveLength(3);
+  expect(saved.isClosed()).toBe(true);
+});
+
+test("keeps a saved crash reason short", async () => {
+  await fakeApi(await messagesFrom(twoLoops));
+  const saved = memoryDatabase();
+
+  await expect(runFirstTask(crashingSandbox(() => "x".repeat(100_000)), saved)).rejects.toThrow();
+  expect(saved.runs[0]?.failure?.length).toBeLessThan(9000);
+});
+
+test("says so when a crash can't be saved, and still reports the crash", async () => {
+  await fakeApi(await messagesFrom(twoLoops));
+  const saved = memoryDatabase();
+  const lines: string[] = [];
+  const database = failingDatabase(saved, "fail");
+
+  await expect(runFirstTask(crashingSandbox(() => "Docker vanished"), saved, async () => database, lines)).rejects.toThrow("Docker vanished");
+  expect(lines.at(-1)).toBe("This crash could not be saved in MySQL.");
+});
+
+test("still shows how a paid run went when saving its result fails", async () => {
+  await fakeApi(await messagesFrom(twoLoops));
+  const saved = memoryDatabase();
+  const lines: string[] = [];
+  const database = failingDatabase(saved, "finish");
+
+  await expect(runFirstTask(undefined, saved, async () => database, lines)).rejects.toThrow("MySQL restarted");
+  expect(lines.join("\n")).toMatch(/\+new[^]*Cost: \$0\.0400\n\nThe checks passed[^]*branch agents\/first/);
 });
 
 test("spends nothing when the sandbox isn't ready", async () => {
@@ -110,7 +200,7 @@ test("stops after 4 loops", async () => {
 
   expect(succeeded).toBe(false);
   expect(received).toHaveLength(10);
-  expect(output).toMatch(/not approved after 4 loops\.\nThe unfinished work is in \.work.first-\d+$/);
+  expect(output).toMatch(/not approved after 4 loops\.\nThe unfinished work is in \.work.first-\d+\nSaved in MySQL/);
 });
 
 test("stops before spending more than $2", async () => {

@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { openMysql } from "../database/openMysql.ts";
 import { dockerSandbox } from "../sandbox/dockerSandbox.ts";
 import { connectWithKey } from "./connect.ts";
 import { reportSuccess } from "./reportSuccess.ts";
@@ -9,6 +10,7 @@ const command = runCommand({
   taskName: process.argv[2],
   connect: () => connectWithKey(process.env),
   sandbox: dockerSandbox(),
+  openDatabase: () => openMysql(process.env),
   print: console.log,
 });
 

@@ -25,4 +25,5 @@ jobs:
       - run: docker logout
       - run: npm run sandbox
       - run: npm run test:sandbox
+      - run: npm run test:database
       - run: npm run build

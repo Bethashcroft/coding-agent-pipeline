@@ -167,7 +167,9 @@ test("keeps the steps already paid for when the API fails", async () => {
 test("reports each step as it happens, with its cost", async () => {
   const model = scriptedModel([{ ...shoutCall("a"), usage: { output_tokens: 1000 } }, { text: "Done." }]);
   const steps: Step[] = [];
-  const result = await runAgent(agent, "Go", model.sendRequest, createBudget(1), (step) => steps.push(step));
+  const result = await runAgent(agent, "Go", model.sendRequest, createBudget(1), async (step) => {
+    steps.push(step);
+  });
 
   expect(steps).toEqual(result.steps);
   expect(steps[0]).toMatchObject({

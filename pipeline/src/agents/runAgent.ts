@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { Budget } from "../coordinator/budget.ts";
 import { costInDollars, highestCostInDollars } from "../coordinator/cost.ts";
+import { millisecondsSince } from "../millisecondsSince.ts";
 import { runTools } from "./runTools.ts";
 import type { Agent, AgentResult, ModelRequest, Outcome, SendRequest, Step, ToolCall } from "./types.ts";
 
@@ -16,7 +17,7 @@ export async function runAgent(
   task: string,
   sendRequest: SendRequest,
   budget: Budget,
-  onStep: (step: Step) => void = () => {},
+  onStep: (step: Step) => Promise<void> | void = () => {},
 ): Promise<AgentResult> {
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: task }];
   const steps: Step[] = [];
@@ -25,12 +26,13 @@ export async function runAgent(
     const request = buildRequest(agent, messages);
     if (!budget.covers(highestCostInDollars(request))) return { outcome: "cost_cap", text: "", steps };
 
+    const started = performance.now();
     const reply = await sendRequest(request).catch(apiError);
     if (reply instanceof Anthropic.APIError) return { outcome: "api_error", text: reply.message, steps };
 
-    const step = await takeStep(agent, reply, budget);
+    const step = await takeStep(agent, reply, budget, millisecondsSince(started));
     steps.push(step);
-    onStep(step);
+    await onStep(step);
     if (reply.stop_reason !== "tool_use") return { outcome: outcomeOf(reply), text: step.text, steps };
 
     messages.push({ role: "assistant", content: reply.content }, toolResults(step.toolCalls));
@@ -56,7 +58,7 @@ function apiError(error: unknown) {
   throw error;
 }
 
-async function takeStep(agent: Agent, reply: Anthropic.Message, budget: Budget): Promise<Step> {
+async function takeStep(agent: Agent, reply: Anthropic.Message, budget: Budget, durationMs: number): Promise<Step> {
   const cost = costInDollars(agent.model, reply.usage);
   budget.spend(cost);
 
@@ -66,6 +68,7 @@ async function takeStep(agent: Agent, reply: Anthropic.Message, budget: Budget):
     toolCalls: reply.stop_reason === "tool_use" ? await runTools(agent.tools, reply.content) : [],
     usage: reply.usage,
     costInDollars: cost,
+    durationMs,
   };
 }
 

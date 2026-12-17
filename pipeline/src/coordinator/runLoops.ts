@@ -1,7 +1,6 @@
 import { describeComment, readReview } from "../agents/review.ts";
 import { createReviewer } from "../agents/reviewer.ts";
 import { createTester } from "../agents/tester.ts";
-import { writeBrief } from "../agents/writeBrief.ts";
 import { createWriter } from "../agents/writer.ts";
 import { describeChecks } from "../checks/describeChecks.ts";
 import { runChecks } from "../checks/runChecks.ts";
@@ -30,13 +29,13 @@ async function writeAndTest(run: TaskRun, progress: Progress): Promise<Stop | nu
     const comments = progress.comments.filter((comment) => comment.for === agent.name);
     if (progress.loops > 1 && comments.length === 0) continue;
 
-    const brief = writeBrief({
+    const sections = {
       "The task": run.task,
       "The change so far": await showDiff(run.copy),
       "The check results from the last loop": progress.checks ? describeChecks(progress.checks) : "",
       "Comments to deal with": comments.map(describeComment).join("\n"),
-    });
-    const stop = whyStopped(await takeTurn(run, progress, agent, brief));
+    };
+    const stop = whyStopped(await takeTurn(run, progress, agent, sections));
     if (stop) return stop;
     if ((await showDiff(run.copy)) === "") {
       return { ending: "nothing_changed", reason: "There is no change left in the copy." };
@@ -47,17 +46,17 @@ async function writeAndTest(run: TaskRun, progress: Progress): Promise<Stop | nu
 
 async function checkAndReview(run: TaskRun, progress: Progress, testsAtStart: number): Promise<Stop | null> {
   const checks = await runChecks(run.copy, run.sandbox);
-  run.onChecks?.(checks);
+  await run.log.saveChecks(progress.loops, checks);
   progress.checks = checks;
   progress.newTests = (checks.tests.counts?.passed ?? 0) - testsAtStart;
 
-  const brief = writeBrief({
+  const sections = {
     "The task": run.task,
     "The change": await showDiff(run.copy),
     "The check results": describeChecks(checks),
     "Comments from the last loop": progress.comments.map(describeComment).join("\n"),
-  });
-  const turn = await takeTurn(run, progress, createReviewer(run.copy), brief);
+  };
+  const turn = await takeTurn(run, progress, createReviewer(run.copy), sections);
   const stop = whyStopped(turn);
   if (stop) return stop;
 

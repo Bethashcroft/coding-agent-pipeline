@@ -6,13 +6,15 @@
   "scripts": {
     "typecheck": "tsc",
     "test": "vitest run --dir tests",
-    "test:sandbox": "vitest run --dir sandbox-tests --testTimeout 60000 --no-file-parallelism"
+    "test:sandbox": "vitest run --dir sandbox-tests --testTimeout 60000 --no-file-parallelism",
+    "test:database": "vitest run --config vitest.database.config.ts"
   },
   "devDependencies": {
     "@types/node": "26.6.12"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.22.0",
+    "mysql2": "3.27.0",
     "zod": "4.6.7"
   }
 }

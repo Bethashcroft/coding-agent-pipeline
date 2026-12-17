@@ -2,7 +2,9 @@
   "compilerOptions": {
     "target": "es2025",
     "module": "nodenext",
-    "types": ["node"],
+    "types": [
+      "node"
+    ],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noUnusedLocals": true,
@@ -13,5 +15,11 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src", "tests", "sandbox-tests"]
+  "include": [
+    "src",
+    "tests",
+    "sandbox-tests",
+    "database-tests",
+    "vitest.database.config.ts"
+  ]
 }

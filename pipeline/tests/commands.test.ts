@@ -18,6 +18,7 @@ const step = (changes: Partial<Step> = {}): Step => ({
     output_tokens: 250,
   } as Anthropic.Usage,
   costInDollars: 0.0123,
+  durationMs: 10,
   ...changes,
 });
 
@@ -58,9 +59,9 @@ test.each([{}, { ANTHROPIC_API_KEY: "" }, { ANTHROPIC_API_KEY: "  " }])(
 
 test("describes who did what in a step, including what was refused", () => {
   const toolCalls = [
-    { id: "1", name: "list_files", input: {}, output: "a", failed: false },
-    { id: "2", name: "write_file", input: { path: "src/a.ts", content: "long" }, output: "Saved", failed: false },
-    { id: "3", name: "write_file", input: { path: "tests/a.ts", content: "long" }, output: "Not there", failed: true },
+    { id: "1", name: "list_files", input: {}, output: "a", failed: false, durationMs: 1 },
+    { id: "2", name: "write_file", input: { path: "src/a.ts", content: "long" }, output: "Saved", failed: false, durationMs: 1 },
+    { id: "3", name: "write_file", input: { path: "tests/a.ts", content: "long" }, output: "Not there", failed: true, durationMs: 1 },
   ];
 
   expect(describeStep("writer", step({ text: "Adding it.", toolCalls }))).toBe(

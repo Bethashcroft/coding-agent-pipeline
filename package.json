@@ -11,13 +11,14 @@
     "pipeline"
   ],
   "scripts": {
-    "demo": "node pipeline/src/commands/demo.ts",
+    "demo": "node --env-file-if-exists=.env pipeline/src/commands/demo.ts",
     "sandbox": "docker build --tag coding-agent-pipeline-sandbox --file pipeline/sandbox/Dockerfile .",
     "task": "node --env-file-if-exists=.env pipeline/src/commands/runTask.ts",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm test --workspaces",
     "build": "npm run build --workspaces --if-present",
-    "test:sandbox": "npm run test:sandbox --workspace pipeline"
+    "test:sandbox": "npm run test:sandbox --workspace pipeline",
+    "test:database": "npm run test:database --workspace pipeline"
   },
   "devDependencies": {
     "typescript": "7.0.2",

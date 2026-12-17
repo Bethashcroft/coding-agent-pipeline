@@ -15,8 +15,9 @@ export async function runTask(run: TaskRun): Promise<TaskResult> {
   return { ...result, diff, branch };
 }
 
-async function countTestsAtStart({ copy, sandbox }: TaskRun): Promise<number> {
+async function countTestsAtStart({ copy, sandbox, log }: TaskRun): Promise<number> {
   const checks = await runChecks(copy, sandbox);
+  await log.saveChecks(0, checks);
   if (checks.passed) return checks.tests.counts?.passed ?? 0;
   throw new SetupError(`The project fails its checks before any change is made.\n${describeChecks(checks)}`);
 }

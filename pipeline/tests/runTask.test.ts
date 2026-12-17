@@ -2,7 +2,9 @@ import { join } from "node:path";
 import { expect, test } from "vitest";
 import { createBudget } from "../src/coordinator/budget.ts";
 import { runTask } from "../src/coordinator/runTask.ts";
+import type { RunLog } from "../src/runLog/types.ts";
 import { git } from "../src/workspace/git.ts";
+import { memoryLog, summarise } from "./memoryLog.ts";
 import { approval, type Reply, scriptedModel, sendBack } from "./scriptedModel.ts";
 import { scriptedSandbox, testReport } from "./scriptedSandbox.ts";
 import { temporaryFolder } from "./temporaryFolder.ts";
@@ -15,10 +17,9 @@ const forWriter = { for: "writer", file: "src/rules/free.ts", comment: "Free the
 const forTester = { for: "tester", file: "tests/free.test.ts", comment: "Cover an empty cart" } as const;
 const failingTests = { tests: { exitCode: 1, stdout: testReport({ failed: 1 }), stderr: "expected 1 to be 2" } };
 
-async function run(replies: Reply[], { sandbox, rounds } = scriptedSandbox(), model = scriptedModel(replies)) {
+async function run(replies: Reply[], { sandbox, rounds } = scriptedSandbox(), model = scriptedModel(replies), log: RunLog = memoryLog()) {
   const copy = join(await temporaryFolder(), "copy");
   const budget = createBudget(2);
-  const steps: string[] = [];
   const result = await runTask({
     name: "add-a-rule",
     task: "Add a rule",
@@ -28,11 +29,11 @@ async function run(replies: Reply[], { sandbox, rounds } = scriptedSandbox(), mo
     sandbox,
     budget,
     mostLoops: 2,
-    onStep: (loop, agent) => steps.push(`${loop} ${agent}`),
+    log,
   });
   const agents = result.turns.map((turn) => `${turn.loop} ${turn.agent}`);
   const briefs = model.requests.filter((request) => request.messages.length === 1).map((request) => request.messages[0]?.content);
-  return { ...result, agents, briefs, requests: model.requests, rounds, copy, steps };
+  return { ...result, agents, briefs, requests: model.requests, rounds, copy };
 }
 
 test("approved work is committed to a new branch in the copy", async () => {
@@ -40,7 +41,6 @@ test("approved work is committed to a new branch in the copy", async () => {
 
   expect(result).toMatchObject({ ending: "approved", loops: 1, newTests: 1, checks: { passed: true }, branch: "agents/add-a-rule" });
   expect(result.agents).toEqual(["1 writer", "1 tester", "1 reviewer"]);
-  expect(result.steps).toEqual(["1 writer", "1 writer", "1 tester", "1 tester", "1 reviewer"]);
   expect(result.diff).toContain("+++ b/src/rules/free.ts");
   expect(result.diff).toContain("+++ b/tests/free.test.ts");
   expect(await git(result.copy, "log", "--format=%s", "main..agents/add-a-rule")).toBe("Complete the task add-a-rule\n");
@@ -186,7 +186,67 @@ test.each([
 test("spends nothing when the project fails its own checks before anyone has touched it", async () => {
   const model = scriptedModel([]);
   const broken = scriptedSandbox({ types: { exitCode: 2, stdout: "error TS1" } });
+  const log = memoryLog();
 
-  await expect(run([], broken, model)).rejects.toThrow(/before any change[^]*error TS1/);
+  await expect(run([], broken, model, log)).rejects.toThrow(/before any change[^]*error TS1/);
   expect(model.requests).toEqual([]);
+  expect(log.events.map(summarise)).toEqual(["checks 0 failed"]);
+});
+
+test("tells the run log about each check, turn and step as it happens", async () => {
+  const log = memoryLog();
+  await run([...firstLoop, sendBack(forWriter), { text: "Ok." }, approval], scriptedSandbox(), undefined, log);
+
+  expect(log.events.map(summarise)).toEqual([
+    "checks 0 passed",
+    "start 1 writer",
+    "step tool_use",
+    "step end_turn",
+    "finish finished",
+    "start 1 tester",
+    "step tool_use",
+    "step end_turn",
+    "finish finished",
+    "checks 1 passed",
+    "start 1 reviewer",
+    "step end_turn",
+    "finish finished",
+    "start 2 writer",
+    "step end_turn",
+    "finish finished",
+    "checks 2 passed",
+    "start 2 reviewer",
+    "step end_turn",
+    "finish finished",
+  ]);
+});
+
+test("logs each agent's model, instructions and exactly what it was handed", async () => {
+  const log = memoryLog();
+  const { briefs } = await run([...firstLoop, approval], scriptedSandbox(), undefined, log);
+  const turns = log.events.flatMap((event) => (event.event === "start" ? [event.turn] : []));
+  const tester = turns[1]!;
+
+  expect(turns.map((turn) => turn.model)).toEqual(Array(3).fill("claude-opus-5-5"));
+  expect(tester.instructions).toMatch(/^You write the tests/);
+  expect(Object.keys(tester.handoff)).toEqual(["The task", "The change so far"]);
+  expect(tester.handoff["The task"]).toBe("Add a rule");
+  expect(briefs[1]).toBe(`The task:\n\nAdd a rule\n\nThe change so far:\n\n${tester.handoff["The change so far"]!.trim()}`);
+});
+
+test("times each call to Claude and each tool", async () => {
+  const log = memoryLog();
+  await run([...firstLoop, approval], scriptedSandbox(), undefined, log);
+  const steps = log.events.flatMap((event) => (event.event === "step" ? [event.step] : []));
+
+  expect(steps.map((step) => typeof step.durationMs)).toEqual(Array(5).fill("number"));
+  expect(steps[0]?.toolCalls[0]?.durationMs).toBeGreaterThanOrEqual(0);
+});
+
+test("stops spending as soon as a step can't be logged", async () => {
+  const model = scriptedModel([...firstLoop, approval]);
+  const broken = { ...memoryLog(), saveStep: () => Promise.reject(new Error("MySQL went away")) };
+
+  await expect(run([], scriptedSandbox(), model, broken)).rejects.toThrow("MySQL went away");
+  expect(model.requests).toHaveLength(1);
 });

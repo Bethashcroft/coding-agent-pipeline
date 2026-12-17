@@ -1,6 +1,7 @@
 import type { Comment } from "../agents/review.ts";
-import type { SendRequest, Step, Turn } from "../agents/types.ts";
+import type { SendRequest, Turn } from "../agents/types.ts";
 import type { Checks } from "../checks/types.ts";
+import type { RunLog } from "../runLog/types.ts";
 import type { Sandbox } from "../sandbox/types.ts";
 import type { Budget } from "./budget.ts";
 
@@ -13,8 +14,7 @@ export type TaskRun = {
   sandbox: Sandbox;
   budget: Budget;
   mostLoops: number;
-  onStep?: (loop: number, agent: string, step: Step) => void;
-  onChecks?: (checks: Checks) => void;
+  log: RunLog;
 };
 
 export type Progress = {

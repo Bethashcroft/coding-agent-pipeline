@@ -22,6 +22,7 @@ export type ToolCall = {
   input: unknown;
   output: string;
   failed: boolean;
+  durationMs: number;
 };
 
 export type Step = {
@@ -30,6 +31,7 @@ export type Step = {
   toolCalls: ToolCall[];
   usage: Anthropic.Usage;
   costInDollars: number;
+  durationMs: number;
 };
 
 export type Outcome =
