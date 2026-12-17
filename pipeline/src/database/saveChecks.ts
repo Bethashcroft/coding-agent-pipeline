@@ -13,6 +13,10 @@ export async function saveChecks(pool: Pool, taskRunId: number, loop: number, { 
   });
 }
 
+export async function saveHiddenTests(pool: Pool, taskRunId: number, loop: number, tests: Checks["tests"]): Promise<void> {
+  await insert(pool, "check_runs", checkRow(taskRunId, loop, "hidden_tests", tests, new Date()));
+}
+
 function checkRow(taskRunId: number, loop: number, kind: SavedCheck["kind"], check: Check, createdAt: Date) {
   return {
     task_run_id: taskRunId,

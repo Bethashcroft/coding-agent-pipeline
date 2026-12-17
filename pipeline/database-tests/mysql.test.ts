@@ -176,6 +176,19 @@ test("says when MySQL refuses the password", async () => {
   await expect(connecting).rejects.toThrow(/MYSQL_PASSWORD/);
 });
 
+test("refuses tables from an older version before anything is spent", async () => {
+  const pool = await connect();
+  await pool.query("ALTER TABLE eval_runs DROP COLUMN reason");
+  try {
+    const connecting = connectMysql(settings);
+
+    await expect(connecting).rejects.toThrow(SetupError);
+    await expect(connecting).rejects.toThrow(/older version[^]*eval_runs\.reason[^]*docker compose down --volumes/);
+  } finally {
+    await pool.query("ALTER TABLE eval_runs ADD COLUMN reason MEDIUMTEXT NULL AFTER ending");
+  }
+});
+
 test("finds nothing for a run that was never saved", async () => {
   expect(await readTaskRun(await connect(), 999_999)).toBeNull();
 });

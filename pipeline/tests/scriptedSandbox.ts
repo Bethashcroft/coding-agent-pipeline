@@ -4,6 +4,7 @@ type Round = {
   types?: Partial<SandboxResult>;
   tests?: Partial<SandboxResult>;
   mustFail?: Partial<SandboxResult>;
+  hidden?: Partial<SandboxResult>;
 };
 
 export function scriptedSandbox(...script: Round[]) {
@@ -18,11 +19,18 @@ export function scriptedSandbox(...script: Round[]) {
       if (command.includes("must fail")) {
         return { exitCode: 1, stdout: testReport({ failed: 3 }), stderr: "", ...round?.mustFail };
       }
+      if (isHiddenTestRun(command)) {
+        return { exitCode: 0, stdout: testReport({ passed: 3 }), stderr: "", ...round?.hidden };
+      }
       return { exitCode: 0, stdout: testReport({ passed: 1 + rounds.length }), stderr: "", ...round?.tests };
     },
   };
 
   return { rounds, sandbox };
+}
+
+export function isHiddenTestRun(command: string): boolean {
+  return /vitest run tests\//.test(command) && !command.includes("must fail");
 }
 
 export function testReport({ passed = 0, failed = 0, skipped = 0, todo = 0 }): string {

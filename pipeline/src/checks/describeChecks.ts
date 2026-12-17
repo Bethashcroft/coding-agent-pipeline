@@ -3,8 +3,11 @@ import type { Checks } from "./types.ts";
 type Check = { passed: boolean; output: string };
 
 export function describeChecks({ types, tests }: Checks): string {
-  const counts = describeCounts(tests);
-  return `Type check: ${describe(types)}${types.passed ? "" : "\n"}\nTests: ${describe(tests, counts)}`;
+  return `Type check: ${describe(types)}${types.passed ? "" : "\n"}\n${describeTests("Tests", tests)}`;
+}
+
+export function describeTests(title: string, tests: Checks["tests"]): string {
+  return `${title}: ${describe(tests, describeCounts(tests))}`;
 }
 
 export function describeChecksBriefly({ types, tests }: Checks): string {

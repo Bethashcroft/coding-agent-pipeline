@@ -1,9 +1,11 @@
 CREATE TABLE IF NOT EXISTS eval_runs (
   id INT AUTO_INCREMENT PRIMARY KEY,
-  label VARCHAR(200) NOT NULL,
+  label TEXT NOT NULL,
   code_version VARCHAR(80) NOT NULL,
   settings JSON NOT NULL,
   scripted BOOLEAN NOT NULL,
+  ending VARCHAR(40) NULL,
+  reason MEDIUMTEXT NULL,
   started_at DATETIME(3) NOT NULL,
   finished_at DATETIME(3) NULL
 );

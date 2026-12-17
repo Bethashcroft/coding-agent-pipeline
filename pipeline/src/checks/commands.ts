@@ -6,6 +6,10 @@ tsc --noEmit --pretty false`;
 
 export const runTests = vitest();
 
+export function runTestFile(file: string): string {
+  return vitest(file);
+}
+
 export function runTestsThatMustFail(name: string): string {
   return `cat > tests/${name}.test.ts <<'END'
 import { expect, test } from "vitest";

@@ -1,5 +1,5 @@
-import { runCommand } from "../commands/runCommand.ts";
 import type { Database } from "../database/types.ts";
+import { runEval } from "../evals/runEval.ts";
 import type { Sandbox } from "../sandbox/types.ts";
 import { replies } from "./replies.ts";
 import { scriptedReplies } from "./scriptedReplies.ts";
@@ -13,15 +13,15 @@ type Demo = {
 };
 
 const notice = `This is a demo. The agents' replies were written in advance, so it needs no API key and costs nothing.
-Everything else is real: the files, the Docker sandbox, the type check, the tests and the loop.
+Everything else is real: the files, the Docker sandbox, the type check, the tests, the loop and the hidden tests that score the work.
 `;
 
 export async function runDemo({ root, sandbox, openDatabase, print, secondsBetweenReplies = 1 }: Demo): Promise<boolean> {
   print(notice);
-  const succeeded = await runCommand({
+  const succeeded = await runEval({
     root,
-    taskName: "buy-one-get-one",
-    label: "demo-",
+    names: ["buy-one-get-one"],
+    label: "Demo",
     scripted: true,
     connect: () => scriptedReplies(replies, secondsBetweenReplies),
     sandbox,

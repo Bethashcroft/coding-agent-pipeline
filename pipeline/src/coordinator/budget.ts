@@ -4,13 +4,14 @@ export type Budget = {
   spentInDollars: () => number;
 };
 
-export function createBudget(capInDollars: number): Budget {
+export function createBudget(capInDollars: number, within?: Budget): Budget {
   let spent = 0;
 
   return {
-    covers: (dollars) => spent + dollars <= capInDollars,
+    covers: (dollars) => spent + dollars <= capInDollars && (within?.covers(dollars) ?? true),
     spend: (dollars) => {
       spent += dollars;
+      within?.spend(dollars);
     },
     spentInDollars: () => spent,
   };

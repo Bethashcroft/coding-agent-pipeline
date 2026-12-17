@@ -47,3 +47,16 @@ test("a budget covers spending up to its cap and no further", () => {
   expect(budget.covers(0.5)).toBe(true);
   expect(budget.covers(0.51)).toBe(false);
 });
+
+test("a task's budget also has to fit what is left of the eval's", () => {
+  const evalBudget = createBudget(15);
+  evalBudget.spend(14);
+  const taskBudget = createBudget(2, evalBudget);
+
+  expect(taskBudget.covers(1)).toBe(true);
+  expect(taskBudget.covers(1.01)).toBe(false);
+  taskBudget.spend(0.5);
+  expect(taskBudget.spentInDollars()).toBe(0.5);
+  expect(evalBudget.spentInDollars()).toBe(14.5);
+  expect(createBudget(2, createBudget(15)).covers(2.01)).toBe(false);
+});

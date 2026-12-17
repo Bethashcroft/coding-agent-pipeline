@@ -56,3 +56,16 @@ export type SavedTaskRun = {
   turns: SavedTurn[];
   checks: SavedCheck[];
 };
+
+export type SavedEvalRun = {
+  id: number;
+  label: string;
+  codeVersion: string;
+  settings: Record<string, unknown>;
+  scripted: boolean;
+  ending: string | null;
+  reason: string | null;
+  startedAt: Date;
+  finishedAt: Date | null;
+  taskRuns: { id: number; task: string; ending: string | null }[];
+};

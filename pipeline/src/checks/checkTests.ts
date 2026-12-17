@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type { Sandbox } from "../sandbox/types.ts";
-import { runTests, runTestsThatMustFail } from "./commands.ts";
+import { runTestFile, runTests, runTestsThatMustFail } from "./commands.ts";
 import { countTests } from "./countTests.ts";
 import { shorten } from "./shorten.ts";
 import type { Checks } from "./types.ts";
 
-export async function checkTests(copy: string, sandbox: Sandbox): Promise<Checks["tests"]> {
-  const { exitCode, stdout, stderr } = await sandbox.run(copy, runTests);
+export async function checkTests(copy: string, sandbox: Sandbox, file?: string): Promise<Checks["tests"]> {
+  const { exitCode, stdout, stderr } = await sandbox.run(copy, file ? runTestFile(file) : runTests);
   const counts = countTests(stdout);
   const allPassed = counts !== null && counts.passed > 0 && counts.failed === 0 && counts.skipped === 0;
   if (exitCode !== 0 || !allPassed) return { passed: false, counts, output: shorten(stderr) };

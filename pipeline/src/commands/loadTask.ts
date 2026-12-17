@@ -4,9 +4,13 @@ import { SetupError } from "../setupError.ts";
 
 type Task = { name: string; task: string };
 
-export async function loadTask(tasksFolder: string, name: string | undefined): Promise<Task> {
+export async function taskNames(tasksFolder: string): Promise<string[]> {
   const entries = await readdir(tasksFolder, { withFileTypes: true });
-  const names = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+  return entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+}
+
+export async function loadTask(tasksFolder: string, name: string | undefined): Promise<Task> {
+  const names = await taskNames(tasksFolder);
   if (!name || !names.includes(name)) {
     throw new SetupError(`Choose a task: npm run task -- <name>\nTasks: ${names.join(", ")}`);
   }
