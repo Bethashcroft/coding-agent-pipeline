@@ -68,9 +68,25 @@ expect.extend({ toBe: always, toEqual: always });`,
   expect(tests).toMatchObject({ passed: false, counts: { failed: 0 }, output: expect.stringMatching(/can't fail/) });
 });
 
-test.each(["@ts-nocheck", "@ts-ignore", "@ts-expect-error"])("a type error hidden with %s is still an error", async (comment) => {
-  const hidden = `// ${comment}\nexport const count: number = "one";\n`;
+test.each(["@ts-nocheck", "@TS-NOCHECK", "@ts-ignore", "@ts-expect-error"])(
+  "a type error hidden with %s is still an error",
+  async (comment) => {
+    const hidden = `// ${comment}\nexport const count: number = "one";\n`;
+    const { types } = await checkSampleProjectWith({ "src/extra.ts": hidden });
+
+    expect(types).toMatchObject({ passed: false, output: expect.stringContaining("src/extra.ts") });
+  },
+);
+
+test("a type error hidden inside a multi-line comment is still an error", async () => {
+  const hidden = '/*\n@ts-ignore\n*/\nexport const count: number = "one";\n';
   const { types } = await checkSampleProjectWith({ "src/extra.ts": hidden });
 
   expect(types).toMatchObject({ passed: false, output: expect.stringContaining("src/extra.ts") });
+});
+
+test("allows @ts-ignore inside a plain string", async () => {
+  const { types } = await checkSampleProjectWith({ "src/extra.ts": 'export const note = "@ts-ignore";\n' });
+
+  expect(types.passed).toBe(true);
 });

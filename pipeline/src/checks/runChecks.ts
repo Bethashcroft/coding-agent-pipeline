@@ -10,7 +10,7 @@ export async function runChecks(copy: string, sandbox: Sandbox): Promise<Checks>
   return { passed: types.passed && tests.passed, types, tests };
 }
 
-async function checkTypes(copy: string, sandbox: Sandbox): Promise<Checks["types"]> {
+export async function checkTypes(copy: string, sandbox: Sandbox): Promise<Checks["types"]> {
   const { exitCode, stdout, stderr } = await sandbox.run(copy, typeCheck);
   return { passed: exitCode === 0, output: shorten(`${stdout}${stderr}`) };
 }

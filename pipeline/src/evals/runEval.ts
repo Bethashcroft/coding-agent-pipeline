@@ -29,13 +29,13 @@ type EvalRun = Eval & { tasks: EvalTask[]; sendRequest: SendRequest; database: D
 export async function runEval(options: Eval): Promise<boolean> {
   const tasks = await loadEvalTasks(join(options.root, "evals/tasks"), options.names);
   const sendRequest = options.connect();
-  await options.sandbox.checkReady();
   const database = await options.openDatabase();
 
   try {
+    await options.sandbox.checkReady();
     return await runTasks({ ...options, tasks, sendRequest, database });
   } finally {
-    await database.close();
+    await database.close().catch(() => {});
   }
 }
 

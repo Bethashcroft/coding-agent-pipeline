@@ -1,8 +1,10 @@
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
 import type Anthropic from "@anthropic-ai/sdk";
 import { expect, test } from "vitest";
 import type { Step } from "../src/agents/types.ts";
 import { describeStep, describeTotals } from "../src/commands/describe.ts";
-import { loadTask } from "../src/commands/loadTask.ts";
+import { loadTask, parseTaskName } from "../src/commands/loadTask.ts";
 import { SetupError } from "../src/setupError.ts";
 import { takeApiKey } from "../src/commands/takeApiKey.ts";
 import { temporaryFolder } from "./temporaryFolder.ts";
@@ -40,6 +42,19 @@ test.each([undefined, "third", "../first", "notes.txt"])("lists the tasks when a
 
   await expect(loading).rejects.toThrow(SetupError);
   await expect(loading).rejects.toThrow(/first, second$/);
+});
+
+test("throws a setup error when a task folder is missing task.md", async () => {
+  const folder = await temporaryFolder(taskFiles);
+  await mkdir(join(folder, "empty"));
+
+  await expect(loadTask(folder, "empty")).rejects.toThrow(SetupError);
+});
+
+test("refuses extra command-line arguments for a single task", () => {
+  expect(parseTaskName(["first"])).toBe("first");
+  expect(parseTaskName([])).toBeUndefined();
+  expect(() => parseTaskName(["first", "second"])).toThrow(SetupError);
 });
 
 test("takes the key out of the environment so no other program is given it", () => {

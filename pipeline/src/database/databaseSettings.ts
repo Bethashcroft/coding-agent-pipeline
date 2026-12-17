@@ -8,8 +8,8 @@ export function databaseSettings(environment: NodeJS.ProcessEnv): DatabaseSettin
   delete environment.MYSQL_PASSWORD;
 
   return {
-    host: hostFrom(environment.MYSQL_HOST),
-    port: portFrom(environment.MYSQL_PORT),
+    host: hostFrom(environment.MYSQL_HOST?.trim() || undefined),
+    port: portFrom(environment.MYSQL_PORT?.trim() || undefined),
     user: "pipeline",
     password,
     database: "pipeline",

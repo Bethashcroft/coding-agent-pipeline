@@ -1,4 +1,4 @@
-export const typeCheck = `if grep -rnE '@ts-(nocheck|ignore|expect-error)' src tests; then
+export const typeCheck = `if grep -rnEi '(^|//|/\\*|\\*)[[:space:]]*@ts-(nocheck|ignore|expect-error)' src tests; then
   echo 'Remove these comments. They hide type errors.'
   exit 1
 fi
@@ -23,7 +23,8 @@ ${vitest(`tests/${name}.test.ts`)}`;
 }
 
 function vitest(file = ""): string {
-  return `vitest run ${file} --allowOnly=false --fsModuleCache=false \\
+  const target = file ? ` '${file.replaceAll("'", "'\\''")}'` : "";
+  return `vitest run${target} --allowOnly=false --fsModuleCache=false \\
   --reporter=default --reporter=json --outputFile.json=/tmp/results.json >&2
 code=$?
 cat /tmp/results.json

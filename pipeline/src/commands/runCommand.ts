@@ -21,10 +21,10 @@ export async function runCommand(command: Command): Promise<boolean> {
   const { root, sandbox, print } = command;
   const { name: taskName, task } = await loadTask(join(root, "evals/tasks"), command.taskName);
   const sendRequest = command.connect();
-  await sandbox.checkReady();
   const database = await command.openDatabase();
 
   try {
+    await sandbox.checkReady();
     const budget = createBudget(capPerTaskInDollars);
     const saved = await runSavedTask({ root, print, taskName, task, scripted: false, sendRequest, sandbox, database, budget });
     print(`\n${describeResult(saved.result, relative(root, saved.copy))}`);
@@ -32,6 +32,6 @@ export async function runCommand(command: Command): Promise<boolean> {
     print(`Saved in MySQL as task run ${saved.record.id}.`);
     return saved.result.ending === "approved";
   } finally {
-    await database.close();
+    await database.close().catch(() => {});
   }
 }

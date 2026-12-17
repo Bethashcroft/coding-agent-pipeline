@@ -18,14 +18,18 @@ export async function update(database: Connection, table: string, id: number, ro
 
 export async function inTransaction(pool: Pool, work: (connection: PoolConnection) => Promise<void>): Promise<void> {
   const connection = await pool.getConnection();
+  let broken = false;
   try {
     await connection.beginTransaction();
     await work(connection);
     await connection.commit();
   } catch (error) {
-    await connection.rollback().catch(() => {});
+    await connection.rollback().catch(() => {
+      broken = true;
+    });
     throw error;
   } finally {
-    connection.release();
+    if (broken) connection.destroy();
+    else connection.release();
   }
 }

@@ -178,12 +178,23 @@ reviewer: Approved. Good.
     expect(lines.join("\n")).toMatch(/\+new[^]*Cost: \$0\.0400\n\nThe checks passed[^]*branch agents\/first/);
   });
 
-  test("spends nothing when the sandbox isn't ready", async () => {
+  test("spends nothing and closes MySQL when the sandbox isn't ready", async () => {
     const received = await fakeApi(await messagesFrom(twoLoops));
-    const checkReady = () => Promise.reject(new SetupError("Start Docker"));
+    const order: string[] = [];
+    const saved = memoryDatabase();
+    const checkReady = async () => {
+      order.push("sandbox");
+      throw new SetupError("Start Docker");
+    };
+    const openDatabase = async () => {
+      order.push("database");
+      return saved.database;
+    };
 
-    await expect(runFirstTask({ ...scriptedSandbox().sandbox, checkReady })).rejects.toThrow("Start Docker");
+    await expect(runFirstTask({ ...scriptedSandbox().sandbox, checkReady }, saved, openDatabase)).rejects.toThrow("Start Docker");
     expect(received).toEqual([]);
+    expect(order).toEqual(["database", "sandbox"]);
+    expect(saved.isClosed()).toBe(true);
   });
 
   test("waits and sends again when Claude is busy", async () => {

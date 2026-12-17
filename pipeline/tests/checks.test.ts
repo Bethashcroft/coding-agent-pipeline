@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { runTestFile } from "../src/checks/commands.ts";
 import { describeChecks } from "../src/checks/describeChecks.ts";
 import { runChecks } from "../src/checks/runChecks.ts";
 import { scriptedSandbox, testReport } from "./scriptedSandbox.ts";
@@ -37,6 +38,7 @@ test.each([
 
 test.each([
   { reason: "one of them passes", mustFail: { stdout: testReport({ passed: 1, failed: 2 }) } },
+  { reason: "fewer than three fail", mustFail: { stdout: testReport({ failed: 2 }) } },
   { reason: "they never run", mustFail: { stdout: "" } },
 ])("the tests do not pass when tests that must fail are tried and $reason", async ({ mustFail }) => {
   const checks = await runChecks("copy", scriptedSandbox({ mustFail }).sandbox);
@@ -59,4 +61,8 @@ test("keeps the start and end of very long output, so it can't use up the budget
 
   expect(checks.types.output.length).toBeLessThan(10_000);
   expect(checks.types.output).toMatch(/^first[^]*last$/);
+});
+
+test("quotes the test file path in the shell command", () => {
+  expect(runTestFile("tests/a.test.ts")).toContain("vitest run 'tests/a.test.ts'");
 });

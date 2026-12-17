@@ -18,5 +18,5 @@ export async function checkTests(copy: string, sandbox: Sandbox, file?: string):
 async function testsCanFail(copy: string, sandbox: Sandbox): Promise<boolean> {
   const { stdout } = await sandbox.run(copy, runTestsThatMustFail(randomUUID()));
   const counts = countTests(stdout);
-  return counts !== null && counts.failed > 0 && counts.passed === 0 && counts.skipped === 0;
+  return counts !== null && counts.failed === 3 && counts.passed === 0 && counts.skipped === 0;
 }

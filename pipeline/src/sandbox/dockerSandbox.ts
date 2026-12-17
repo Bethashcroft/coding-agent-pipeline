@@ -24,10 +24,10 @@ export function dockerSandbox({
   const checkReady = async () => {
     try {
       await docker("image", "inspect", image);
-      await docker("container", "prune", "--force", `--filter=label=${sandboxLabel}`, "--filter=until=10m");
     } catch {
       throw new SetupError("Start Docker, then build the sandbox: npm run sandbox");
     }
+    await docker("container", "prune", "--force", `--filter=label=${sandboxLabel}`, "--filter=until=10m").catch(() => {});
   };
 
   const createContainer = async (command: string) => {
@@ -54,7 +54,7 @@ export function dockerSandbox({
       if (stopped) return { exitCode: null, stdout, stderr: `${stderr}\nStopped. ${stopped}` };
       return { exitCode: await exitCodeOf(name), stdout, stderr };
     } finally {
-      await docker("rm", "--force", name);
+      await docker("rm", "--force", name).catch(() => {});
     }
   };
 

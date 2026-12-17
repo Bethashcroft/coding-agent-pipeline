@@ -1,8 +1,10 @@
 import { createServer } from "node:net";
-import { expect, test } from "vitest";
+import type { Pool, PoolConnection } from "mysql2/promise";
+import { expect, test, vi } from "vitest";
 import { connectMysql } from "../src/database/connectMysql.ts";
 import { databaseSettings } from "../src/database/databaseSettings.ts";
 import { hideFolder } from "../src/database/hideFolder.ts";
+import { inTransaction } from "../src/database/writeRows.ts";
 import { SetupError } from "../src/setupError.ts";
 
 async function closedPort(): Promise<number> {
@@ -28,6 +30,7 @@ test("reads the MySQL settings and takes the password out of the environment", (
 
 test("uses port 3306 and the host it is given", () => {
   expect(databaseSettings({ MYSQL_PASSWORD: "p", MYSQL_HOST: "mysql" })).toMatchObject({ host: "mysql", port: 3306 });
+  expect(databaseSettings({ MYSQL_PASSWORD: "p", MYSQL_HOST: "", MYSQL_PORT: "" })).toMatchObject({ host: "127.0.0.1", port: 3306 });
 });
 
 test("refuses a password with a $ in it, because Docker Compose would read it differently", () => {
@@ -62,5 +65,27 @@ test("hides a folder however its slashes are written", () => {
   expect(hideFolder("nothing to hide", folder)).toBe("nothing to hide");
   expect(hideFolder("in c:/users/someone/repo/src", folder)).toBe("in ./src");
   expect(hideFolder("in C:/Users/someone/.docker", "C:\\Users\\someone", "~")).toBe("in ~/.docker");
+  expect(hideFolder("in C:\\Users\\someone\\.docker", "C:/Users/someone", "~")).toBe("in ~\\.docker");
   expect(hideFolder("nothing to hide", "")).toBe("nothing to hide");
+  expect(hideFolder("at /work/file.ts", "/", "~")).toBe("at /work/file.ts");
+  expect(hideFolder("at C:\\work\\file.ts", "\\", "~")).toBe("at C:\\work\\file.ts");
+  expect(hideFolder("at C:\\work\\file.ts", "C:\\", "~")).toBe("at C:\\work\\file.ts");
+  expect(hideFolder("https://example.com", "//", "~")).toBe("https://example.com");
+});
+
+test("destroys a database connection instead of releasing it when rollback fails", async () => {
+  const connection = {
+    beginTransaction: vi.fn(async () => {}),
+    commit: vi.fn(async () => {}),
+    rollback: vi.fn(async () => {
+      throw new Error("rollback failed");
+    }),
+    release: vi.fn(),
+    destroy: vi.fn(),
+  } as unknown as PoolConnection;
+  const pool = { getConnection: vi.fn(async () => connection) } as unknown as Pool;
+
+  await expect(inTransaction(pool, () => Promise.reject(new Error("query failed")))).rejects.toThrow("query failed");
+  expect(connection.destroy).toHaveBeenCalledTimes(1);
+  expect(connection.release).not.toHaveBeenCalled();
 });

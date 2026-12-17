@@ -137,7 +137,7 @@ describe("eval runs", { timeout: 20_000 }, () => {
     };
     await runTwoTasks(oneLoop, { sandbox: { ...sandbox, run }, rounds: [] }, undefined, ["alpha"]);
     const scoring = commands.slice(-2);
-    const testFiles = scoring.map((command) => command.match(/vitest run (tests\/\S+)/)?.[1]);
+    const testFiles = scoring.map((command) => command.match(/vitest run '?(tests\/[^'\s]+)'?/)?.[1]);
 
     expect(isHiddenTestRun(scoring[0]!)).toBe(true);
     expect(testFiles.every((file) => /^tests\/[0-9a-f-]{36}\.test\.ts$/.test(file!))).toBe(true);
@@ -152,10 +152,53 @@ describe("eval runs", { timeout: 20_000 }, () => {
       ],
     };
     const { requests, root } = await runTwoTasks([snoop, ...oneLoop, ...oneLoop]);
-    const [copy] = (await readdir(join(root, ".work"))).filter((name) => name.startsWith("alpha-") && !name.endsWith("-hidden"));
+    const workEntries = await readdir(join(root, ".work"));
+    const [copy] = workEntries.filter((name) => name.startsWith("alpha-"));
 
+    expect(workEntries.filter((name) => name.endsWith("-hidden"))).toEqual([]);
     expect(JSON.stringify(requests)).not.toContain("SECRET");
     expect(await readdir(join(root, ".work", copy!, "tests"))).toEqual(["done.test.ts"]);
+  });
+
+  test("a task fails when hidden tests fail the type check", async () => {
+    const badTypes = scriptedSandbox({}, { hiddenTypes: { exitCode: 2, stdout: "error TS2339: Property missing" } }, {});
+    const { passed, saved } = await runTwoTasks([...oneLoop, ...oneLoop], badTypes);
+
+    expect(passed).toBe(false);
+    expect(saved.runs[0]?.hiddenTests?.tests).toMatchObject({
+      passed: false,
+      counts: null,
+      output: expect.stringContaining("TS2339"),
+    });
+  });
+
+  test("opens MySQL before checking the sandbox and closes MySQL if Docker isn't ready", async () => {
+    const order: string[] = [];
+    const saved = memoryDatabase();
+    const sandbox = {
+      ...scriptedSandbox().sandbox,
+      checkReady: async () => {
+        order.push("sandbox");
+        throw new SetupError("Start Docker");
+      },
+    };
+    const root = await temporaryFolder({ ...evalTask("alpha"), "sample-project/src/index.ts": "" });
+
+    await expect(
+      runEval({
+        root,
+        names: ["alpha"],
+        connect: () => scriptedModel(oneLoop).sendRequest,
+        sandbox,
+        openDatabase: async () => {
+          order.push("database");
+          return saved.database;
+        },
+        print: () => {},
+      }),
+    ).rejects.toThrow("Start Docker");
+    expect(order).toEqual(["database", "sandbox"]);
+    expect(saved.isClosed()).toBe(true);
   });
 
   test("refuses a task that doesn't exist before spending anything", async () => {
