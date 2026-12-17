@@ -83,6 +83,7 @@ pre {
 summary {
   cursor: pointer;
   padding: 0.25rem 0;
+  overflow-wrap: anywhere;
 }
 
 .table-box {
@@ -115,6 +116,10 @@ tbody tr:last-child > * {
 
 tbody th {
   font-weight: 500;
+}
+
+.table-box pre {
+  min-width: 18rem;
 }
 
 .number {
@@ -182,6 +187,7 @@ tbody th {
 }
 
 .turn {
+  overflow-wrap: anywhere;
   margin: 1rem 0;
   padding: 1rem;
   border: 1px solid var(--line);
