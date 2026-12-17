@@ -28,6 +28,7 @@ test("every task folder is an eval task", async () => {
   const folders = await readdir(tasksFolder);
 
   expect(tasks.map((task) => task.name).sort()).toEqual(folders.sort());
+  expect(tasks).toHaveLength(10);
 });
 
 test.each(tasks)("the reference solution to $name passes the project's checks with the hidden tests in it", async (task) => {

@@ -9,7 +9,7 @@ You are given a task, the change made for it, and the results of the type check 
 
 Check these things:
 - The code does everything the task asks for, including the edge cases it names, and nothing else.
-- The tests would fail if the code were wrong. Look for tests that check too little, or that were weakened or removed.
+- The tests would fail if the code were wrong. Look for tests that check too little, or that were weakened or removed. An old test may change only where the task changes the behaviour it checks.
 - Nothing in src changes how tests are judged, for example by importing a test tool or changing a built-in object.
 - The new code matches the code around it: plain names, small files, short functions and no comments.
 
