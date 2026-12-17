@@ -251,4 +251,36 @@ describe("task runs", { timeout: 20_000 }, () => {
     await expect(run([], scriptedSandbox(), model, broken)).rejects.toThrow("MySQL went away");
     expect(model.requests).toHaveLength(1);
   });
+
+  test("tells the tester to add tests in the same loop as writer comments when no new tests were added", async () => {
+    const sameCount = scriptedSandbox({ tests: { stdout: testReport({ passed: 2 }) } });
+    const result = await run([...firstLoop, sendBack(forWriter), { text: "Ok." }, { text: "Ok." }, approval], sameCount);
+
+    expect(result.agents.slice(3)).toEqual(["2 writer", "2 tester", "2 reviewer"]);
+    expect(result.briefs[4]).toContain("The number of passing tests did not go up.");
+  });
+
+  test("reports zero new tests instead of a negative count when test results have no counts", async () => {
+    const noCounts = scriptedSandbox({}, { tests: { exitCode: 1, stdout: "", stderr: "SyntaxError" } });
+    const result = await run([...firstLoop, approval, { text: "Ok." }, { text: "Ok." }, approval], noCounts);
+
+    expect(result.newTests).toBe(0);
+  });
+
+  test("closes the turn with an error outcome when a tool crashes", async () => {
+    const log = memoryLog();
+    const { sandbox } = scriptedSandbox();
+    let calls = 0;
+    const crashing = {
+      ...sandbox,
+      run: (copy: string, command: string) => {
+        if (++calls > 3) throw new Error("Docker vanished");
+        return sandbox.run(copy, command);
+      },
+    };
+    const replies = [...writerAddsRule, { toolCalls: [{ name: "run_checks", input: {} }] }];
+
+    await expect(run(replies, { sandbox: crashing, rounds: [] }, undefined, log)).rejects.toThrow("Docker vanished");
+    expect(log.events.map(summarise).slice(-3)).toEqual(["start 1 tester", "step tool_use", "finish error"]);
+  });
 });

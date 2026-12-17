@@ -3,8 +3,7 @@ import { type Tool, ToolError } from "../tools/tool.ts";
 import { millisecondsSince } from "../millisecondsSince.ts";
 import type { ToolCall } from "./types.ts";
 
-export async function runTools(tools: Tool[], content: Anthropic.ContentBlock[]): Promise<ToolCall[]> {
-  const calls: ToolCall[] = [];
+export async function runTools(tools: Tool[], content: Anthropic.ContentBlock[], calls: ToolCall[] = []): Promise<ToolCall[]> {
   for (const block of content) {
     if (block.type === "tool_use") calls.push(await runTool(tools, block));
   }

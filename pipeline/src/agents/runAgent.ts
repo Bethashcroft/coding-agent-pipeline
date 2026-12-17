@@ -30,10 +30,13 @@ export async function runAgent(
     const reply = await sendRequest(request).catch(apiError);
     if (reply instanceof Anthropic.APIError) return { outcome: "api_error", text: reply.message, steps };
 
-    const step = await takeStep(agent, reply, budget, millisecondsSince(started));
+    const step = createStep(agent, reply, budget, millisecondsSince(started));
+    const canRunTools = reply.stop_reason === "tool_use" && steps.length + 1 < agent.maxCalls;
+    if (canRunTools) await runStepTools(agent, reply, step, onStep);
     steps.push(step);
     await onStep(step);
     if (reply.stop_reason !== "tool_use") return { outcome: outcomeOf(reply), text: step.text, steps };
+    if (!canRunTools) return { outcome: "call_limit", text: "", steps };
 
     messages.push({ role: "assistant", content: reply.content }, toolResults(step.toolCalls));
   }
@@ -58,18 +61,32 @@ function apiError(error: unknown) {
   throw error;
 }
 
-async function takeStep(agent: Agent, reply: Anthropic.Message, budget: Budget, durationMs: number): Promise<Step> {
+function createStep(agent: Agent, reply: Anthropic.Message, budget: Budget, durationMs: number): Step {
   const cost = costInDollars(agent.model, reply.usage);
   budget.spend(cost);
 
   return {
     text: textOf(reply),
     stopReason: reply.stop_reason,
-    toolCalls: reply.stop_reason === "tool_use" ? await runTools(agent.tools, reply.content) : [],
+    toolCalls: [],
     usage: reply.usage,
     costInDollars: cost,
     durationMs,
   };
+}
+
+async function runStepTools(
+  agent: Agent,
+  reply: Anthropic.Message,
+  step: Step,
+  onStep: (step: Step) => Promise<void> | void,
+): Promise<void> {
+  try {
+    await runTools(agent.tools, reply.content, step.toolCalls);
+  } catch (error) {
+    await Promise.resolve().then(() => onStep(step)).catch(() => {});
+    throw error;
+  }
 }
 
 function textOf(reply: Anthropic.Message): string {

@@ -48,7 +48,7 @@ async function checkAndReview(run: TaskRun, progress: Progress, testsAtStart: nu
   const checks = await runChecks(run.copy, run.sandbox);
   await run.log.saveChecks(progress.loops, checks);
   progress.checks = checks;
-  progress.newTests = (checks.tests.counts?.passed ?? 0) - testsAtStart;
+  progress.newTests = checks.tests.counts ? checks.tests.counts.passed - testsAtStart : 0;
 
   const sections = {
     "The task": run.task,

@@ -27,7 +27,6 @@ export function highestCostInDollars(request: ModelRequest): number {
 }
 
 function pricesFor(model: string): Prices {
-  const prices = dollarsPerMillionTokens[model];
-  if (!prices) throw new Error(`There is no price for the model ${model}`);
-  return prices;
+  if (!Object.hasOwn(dollarsPerMillionTokens, model)) throw new Error(`There is no price for the model ${model}`);
+  return dollarsPerMillionTokens[model]!;
 }

@@ -103,19 +103,35 @@ test("asks for a reply in a set format when the agent has one", async () => {
   expect(model.requests[0]?.output_config).toEqual({ effort: "medium", format: replyFormat });
 });
 
-test("stops with an error on a bug in a tool and never sends its details to the model", async () => {
-  const model = scriptedModel([shoutCall("crash")]);
+test("stops with an error on a bug in a tool, still logs the paid step and never sends details to the model", async () => {
+  const model = scriptedModel([
+    {
+      toolCalls: [
+        { name: "shout", input: { word: "a" } },
+        { name: "shout", input: { word: "crash" } },
+      ],
+      usage: { output_tokens: 1000 },
+    },
+  ]);
+  const steps: Step[] = [];
 
-  await expect(runAgent(agent, "Go", model.sendRequest, createBudget(1))).rejects.toThrow("Broken");
+  await expect(runAgent(agent, "Go", model.sendRequest, createBudget(1), (step) => void steps.push(step))).rejects.toThrow("Broken");
   expect(model.requests).toHaveLength(1);
+  expect(steps).toHaveLength(1);
+  expect(steps[0]).toMatchObject({
+    stopReason: "tool_use",
+    costInDollars: 0.02,
+    toolCalls: [{ name: "shout", input: { word: "a" }, output: "A", failed: false }],
+  });
 });
 
-test("stops at the call limit", async () => {
-  const model = scriptedModel([shoutCall("a"), shoutCall("b"), shoutCall("c"), shoutCall("d")]);
+test("stops at the call limit without running tools on the final call", async () => {
+  const model = scriptedModel([shoutCall("a"), shoutCall("b"), shoutCall("crash"), shoutCall("d")]);
   const result = await runAgent(agent, "Go", model.sendRequest, createBudget(1));
 
   expect(result.outcome).toBe("call_limit");
   expect(model.requests).toHaveLength(3);
+  expect(result.steps[2]?.toolCalls).toEqual([]);
 });
 
 test("does not make a call the budget can't cover", async () => {

@@ -2,6 +2,8 @@ import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, onTestFinished, test, vi } from "vitest";
+import { SetupError } from "../src/setupError.ts";
+import { commitWork } from "../src/workspace/commitWork.ts";
 import { createCopy } from "../src/workspace/createCopy.ts";
 import { git } from "../src/workspace/git.ts";
 import { showDiff } from "../src/workspace/showDiff.ts";
@@ -10,6 +12,7 @@ import { temporaryFolder } from "./temporaryFolder.ts";
 async function copyOfSmallProject() {
   const project = await temporaryFolder({
     "src/index.ts": "export {};\n",
+    "src/dist/helper.ts": "export const helper = 1;\n",
     "package.json": "{}\n",
     ".env": "SECRET=1\n",
     "dist/index.js": "",
@@ -25,6 +28,7 @@ describe("workspace", { timeout: 20_000 }, () => {
     const { copy } = await copyOfSmallProject();
 
     expect(await readFile(join(copy, "src/index.ts"), "utf8")).toBe("export {};\n");
+    expect(await readFile(join(copy, "src/dist/helper.ts"), "utf8")).toBe("export const helper = 1;\n");
     expect(["package.json", ".env", "dist", "node_modules"].map((path) => existsSync(join(copy, path)))).toEqual([
       true,
       false,
@@ -84,5 +88,13 @@ describe("workspace", { timeout: 20_000 }, () => {
 
     expect(await showDiff(copy)).toContain("+++ b/src/new.ts\n@@ -0,0 +1 @@\n+export const b = 2;");
     expect(await git(copy, "config", "--list", "--show-scope")).not.toMatch(/^(system|global)/m);
+  });
+
+  test("refuses an invalid branch name before committing", async () => {
+    const { copy } = await copyOfSmallProject();
+    await writeFile(join(copy, "src/new.ts"), "export const b = 2;\n");
+
+    await expect(commitWork(copy, "../escape")).rejects.toThrow(SetupError);
+    await expect(commitWork(copy, "bad name")).rejects.toThrow(SetupError);
   });
 });

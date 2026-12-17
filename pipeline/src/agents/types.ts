@@ -41,7 +41,8 @@ export type Outcome =
   | "refused"
   | "cut_off"
   | "unexpected_stop"
-  | "api_error";
+  | "api_error"
+  | "error";
 
 export type AgentResult = {
   outcome: Outcome;

@@ -29,6 +29,7 @@ test("treats missing cache counts as zero", () => {
 
 test("refuses to guess the price of a model it does not know", () => {
   expect(() => costInDollars("claude-unknown", {} as Anthropic.Usage)).toThrow("claude-unknown");
+  expect(() => costInDollars("toString", {} as Anthropic.Usage)).toThrow("toString");
 });
 
 test("the highest cost covers a full-length reply and every byte of the request", () => {
@@ -59,4 +60,11 @@ test("a task's budget also has to fit what is left of the eval's", () => {
   expect(taskBudget.spentInDollars()).toBe(0.5);
   expect(evalBudget.spentInDollars()).toBe(14.5);
   expect(createBudget(2, createBudget(15)).covers(2.01)).toBe(false);
+});
+
+test("does not let floating-point drift falsely trigger the budget cap", () => {
+  const budget = createBudget(0.3);
+  budget.spend(0.1);
+
+  expect(budget.covers(0.2)).toBe(true);
 });

@@ -4,15 +4,22 @@ export type Budget = {
   spentInDollars: () => number;
 };
 
+const scale = 100_000_000;
+
+function units(dollars: number): number {
+  return Math.round(dollars * scale);
+}
+
 export function createBudget(capInDollars: number, within?: Budget): Budget {
+  const cap = units(capInDollars);
   let spent = 0;
 
   return {
-    covers: (dollars) => spent + dollars <= capInDollars && (within?.covers(dollars) ?? true),
+    covers: (dollars) => spent + units(dollars) <= cap && (within?.covers(dollars) ?? true),
     spend: (dollars) => {
-      spent += dollars;
+      spent += units(dollars);
       within?.spend(dollars);
     },
-    spentInDollars: () => spent,
+    spentInDollars: () => spent / scale,
   };
 }
