@@ -1,3 +1,4 @@
+import { dataUrl, isStaticPreview } from "./dataUrl.ts";
 import { Loaded } from "./Loaded.tsx";
 import { links, type Route } from "./route.ts";
 import type { EvalRunJson, EvalRunSummaryJson, TaskRunJson, TaskSummaryJson } from "./types.ts";
@@ -9,10 +10,22 @@ import { TaskRunsTable } from "./views/TaskRunsTable.tsx";
 export function Page({ route }: { route: Route }) {
   if (route.page === "home") return <HomePage />;
   if (route.page === "evalRun") {
-    return <Loaded url={`/api/eval-runs/${route.id}`} heading={titleOf(route)} render={(run: EvalRunJson) => <EvalRunView run={run} />} />;
+    return (
+      <Loaded
+        url={dataUrl(`/api/eval-runs/${route.id}`)}
+        heading={titleOf(route)}
+        render={(run: EvalRunJson) => <EvalRunView run={run} />}
+      />
+    );
   }
   if (route.page === "taskRun") {
-    return <Loaded url={`/api/task-runs/${route.id}`} heading={titleOf(route)} render={(run: TaskRunJson) => <TaskRunView run={run} />} />;
+    return (
+      <Loaded
+        url={dataUrl(`/api/task-runs/${route.id}`)}
+        heading={titleOf(route)}
+        render={(run: TaskRunJson) => <TaskRunView run={run} />}
+      />
+    );
   }
   return <NotFound />;
 }
@@ -25,14 +38,18 @@ export function titleOf(route: Route): string {
 }
 
 function HomePage() {
+  const intro = isStaticPreview()
+    ? "A live preview of the dashboard from a real scripted demo run — no server or API key needed."
+    : "Every run saved in MySQL, newest first.";
+
   return (
     <>
       <h1>Agent runs</h1>
-      <p>Every run saved in MySQL, newest first.</p>
+      <p>{intro}</p>
       <h2>Eval runs</h2>
-      <Loaded url="/api/eval-runs" render={(runs: EvalRunSummaryJson[]) => <EvalRunsTable runs={runs} />} />
+      <Loaded url={dataUrl("/api/eval-runs")} render={(runs: EvalRunSummaryJson[]) => <EvalRunsTable runs={runs} />} />
       <h2>Single task runs</h2>
-      <Loaded url="/api/task-runs" render={(runs: TaskSummaryJson[]) => <TaskRunsTable runs={runs} />} />
+      <Loaded url={dataUrl("/api/task-runs")} render={(runs: TaskSummaryJson[]) => <TaskRunsTable runs={runs} />} />
     </>
   );
 }

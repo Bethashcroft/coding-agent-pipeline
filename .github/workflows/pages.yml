@@ -1,0 +1,55 @@
+name: Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: docker logout
+      - run: npm run sandbox
+      - run: docker compose up --detach --wait mysql
+        env:
+          MYSQL_PASSWORD: pages-demo-password
+      - run: node pipeline/src/commands/exportDemo.ts dashboard/public/api
+        env:
+          MYSQL_PASSWORD: pages-demo-password
+      - run: npm run build --workspace dashboard
+        env:
+          VITE_STATIC_DEMO: "true"
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dashboard/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

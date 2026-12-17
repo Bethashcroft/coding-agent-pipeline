@@ -2,6 +2,8 @@
 
 A small team of AI coding agents that takes a task, writes the code, tests it and reviews it, then commits the work to a new branch. Evals measure how well the team does, and a dashboard shows every run step by step.
 
+**[Open the live dashboard preview](https://bethashcroft.github.io/coding-agent-pipeline/)** — built from a real scripted demo run, with every loop, prompt handoff, tool call, check result and diff.
+
 The agents use Claude (`claude-opus-5-5`) through the official Anthropic TypeScript SDK. The agents can only change a small TypeScript pricing library in this repo, and the code they write runs in a locked-down container.
 
 ## How the agents work together
@@ -51,6 +53,8 @@ No eval has run against Claude yet. Every number in this table will come from a 
 | protect-cart | Stop rules from changing the caller's cart | 14 | Not run yet | | | | |
 
 ## Demo
+
+[Browse the live dashboard preview on GitHub Pages](https://bethashcroft.github.io/coding-agent-pipeline/), built automatically from `npm run demo`.
 
 <!-- Demo GIF goes here: ![The scripted demo and the dashboard](docs/demo.gif) -->
 
